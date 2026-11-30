@@ -4,6 +4,7 @@
  *  - choix de la vue : planning, liste ou compacte (mémorisé dans le navigateur) ;
  *  - plein écran ;
  *  - défilement automatique jusqu'à l'heure actuelle ;
+ *  - onglets « Planning du concert » / « Alertes » ;
  *  - actualisation automatique chaque minute pendant la journée en cours.
  * Aucune donnée n'est chargée ici : tout est déjà dans la page générée par Thymeleaf.
  */
@@ -135,7 +136,7 @@
         if (['planning', 'liste', 'compacte'].indexOf(vue) === -1) {
             vue = 'planning';
         }
-        page.querySelectorAll('.pl-vue').forEach(function (bouton) {
+        page.querySelectorAll('.pl-vue[data-vue]').forEach(function (bouton) {
             const actif = bouton.dataset.vue === vue;
             bouton.classList.toggle('actif', actif);
             bouton.setAttribute('aria-pressed', actif ? 'true' : 'false');
@@ -152,7 +153,7 @@
         }
     }
 
-    page.querySelectorAll('.pl-vue').forEach(function (bouton) {
+    page.querySelectorAll('.pl-vue[data-vue]').forEach(function (bouton) {
         bouton.addEventListener('click', function () {
             choisirVue(bouton.dataset.vue);
             defilerVersMaintenant();
@@ -212,6 +213,54 @@
     }
 
     defilerVersMaintenant();
+
+    // ------------------------------------------------------------------
+    // Onglets « Planning du concert » / « Alertes »
+    // ------------------------------------------------------------------
+
+    const ongletsPrincipaux = Array.from(page.querySelectorAll('[data-onglet-principal]'));
+
+    function afficherOngletPrincipal(nom) {
+        ongletsPrincipaux.forEach(function (bouton) {
+            const actif = bouton.dataset.ongletPrincipal === nom;
+            bouton.classList.toggle('actif', actif);
+            bouton.setAttribute('aria-selected', actif ? 'true' : 'false');
+            bouton.tabIndex = actif ? 0 : -1;
+        });
+        page.querySelectorAll('[data-panneau-principal]').forEach(function (panneau) {
+            panneau.hidden = panneau.dataset.panneauPrincipal !== nom;
+        });
+        // boutons des vues et du plein écran : uniquement pour le planning
+        page.querySelectorAll('[data-outils-onglet]').forEach(function (outils) {
+            outils.hidden = outils.dataset.outilsOnglet !== nom;
+        });
+        // l'onglet est gardé dans l'adresse : l'actualisation automatique reste sur le même onglet
+        const url = new URL(window.location.href);
+        url.searchParams.set('onglet', nom);
+        window.history.replaceState(null, '', url);
+        if (nom === 'planning') {
+            defilerVersMaintenant();
+        }
+    }
+
+    ongletsPrincipaux.forEach(function (bouton) {
+        bouton.addEventListener('click', function () {
+            afficherOngletPrincipal(bouton.dataset.ongletPrincipal);
+        });
+        // flèches gauche / droite pour passer d'un onglet à l'autre
+        bouton.addEventListener('keydown', function (evenement) {
+            if (evenement.key !== 'ArrowRight' && evenement.key !== 'ArrowLeft') {
+                return;
+            }
+            const decalage = evenement.key === 'ArrowRight' ? 1 : -1;
+            const index = (ongletsPrincipaux.indexOf(bouton) + decalage + ongletsPrincipaux.length) % ongletsPrincipaux.length;
+            afficherOngletPrincipal(ongletsPrincipaux[index].dataset.ongletPrincipal);
+            ongletsPrincipaux[index].focus();
+            evenement.preventDefault();
+        });
+        // seul l'onglet actif est atteignable avec Tab (les flèches servent à changer d'onglet)
+        bouton.tabIndex = bouton.classList.contains('actif') ? 0 : -1;
+    });
 
     // ------------------------------------------------------------------
     // Actualisation automatique (journée en cours uniquement)
