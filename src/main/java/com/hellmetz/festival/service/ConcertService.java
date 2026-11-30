@@ -252,4 +252,41 @@ public class ConcertService {
         if (d instanceof java.sql.Date sd) return sd.toLocalDate();
         return d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
+
+    @Transactional(readOnly = true)
+    public Map<String, String> validerChevauchement(Concert concert) {
+        Map<String, String> erreurs = new LinkedHashMap<>();
+
+        if (concert.getScene() == null || concert.getScene().getId() == null
+                || concert.getDateHeureDebut() == null || concert.getDateHeureFin() == null) {
+            return erreurs;
+        }
+
+        int marge = Math.max(0, parametreService.getInt(CodesParametres.PROGRAMMATION_TEMPS_ENTRE_CONCERTS, 0));
+        LocalDateTime debut = debutOccupation(concert).minusMinutes(marge);
+        LocalDateTime fin = concert.getDateHeureFin().plusMinutes(marge);
+        Long idExclu = concert.getId() != null ? concert.getId() : -1L;
+
+        List<Concert> conflits = concertRepository.findChevauchements(
+                concert.getScene().getId(), idExclu, debut, fin);
+
+        if (!conflits.isEmpty()) {
+            erreurs.put("scene", "Conflit sur la scène « " + concert.getScene().getNom() + " » : "
+                    + decrire(conflits.get(0)) + " (marge de " + marge + " min entre deux concerts).");
+        }
+        return erreurs;
+    }
+
+    private LocalDateTime debutOccupation(Concert concert) {
+        LocalDateTime balance = concert.getHeureBalanceDebut();
+        LocalDateTime debut = concert.getDateHeureDebut();
+        return (balance != null && balance.isBefore(debut)) ? balance : debut;
+    }
+
+    private String decrire(Concert c) {
+        String groupe = c.getGroupe() != null ? c.getGroupe().getNomGroupe() : "aucun groupe";
+        return "le concert n°" + c.getId() + " (" + groupe + ", du "
+                + c.getDateHeureDebut().format(FMT_AFFICHAGE) + " au "
+                + c.getDateHeureFin().format(FMT_AFFICHAGE) + ")";
+    }
 }
