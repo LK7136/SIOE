@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -33,4 +34,22 @@ public interface ConcertRepository extends JpaRepository<Concert, Long> {
     // troyver un concert qui est anullé ou qui na pas de groupe
     @Query("SELECT c FROM Concert c WHERE c.groupe IS NULL OR c.statut = 'Annulé'")
     Page<Concert> findDisponiblesOuAnnules(Pageable pageable);
+
+    // planning : concerts dont le concert OU la balance chevauche la plage [debut ; fin[
+    // (JOIN FETCH : la scène et le groupe sont chargés dans la même requête)
+    @Query("SELECT c FROM Concert c " +
+            "LEFT JOIN FETCH c.scene " +
+            "LEFT JOIN FETCH c.groupe " +
+            "WHERE (c.dateHeureDebut < :fin AND c.dateHeureFin > :debut) " +
+            "OR (c.heureBalanceDebut < :fin AND c.heureBalanceFin > :debut) " +
+            "ORDER BY c.dateHeureDebut ASC")
+    List<Concert> findChevauchantPlage(@Param("debut") LocalDateTime debut,
+                                       @Param("fin") LocalDateTime fin);
+
+    // planning : tous les concerts d'une liste de groupes (onglet « Historique » de la popup)
+    @Query("SELECT c FROM Concert c " +
+            "LEFT JOIN FETCH c.scene " +
+            "WHERE c.groupe.id IN :groupeIds " +
+            "ORDER BY c.dateHeureDebut ASC")
+    List<Concert> findByGroupeIds(@Param("groupeIds") Collection<Long> groupeIds);
 }
