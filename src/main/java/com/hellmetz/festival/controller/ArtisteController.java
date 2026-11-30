@@ -14,6 +14,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/artistes")
@@ -57,9 +58,12 @@ public class ArtisteController {
                        @RequestParam(required = false) Integer idGroupeParam,
                        Model model) {
         if (id != null) {
-            Artiste artiste = artisteService.findById(id);
-            model.addAttribute("artiste", artiste);
-            model.addAttribute("pageTitle", "Modifier l'artiste");
+            try {
+                model.addAttribute("artiste", artisteService.findById(id));
+                model.addAttribute("pageTitle", "Modifier l'artiste");
+            } catch (RuntimeException e) {
+                return "redirect:/artistes/liste";
+            }
         } else {
             model.addAttribute("artiste", new Artiste());
             model.addAttribute("pageTitle", "Nouvel artiste");
@@ -76,43 +80,58 @@ public class ArtisteController {
     @PostMapping("/edit")
     public String save(@ModelAttribute Artiste artiste,
                        @RequestParam(required = false) Integer idGroupeParam,
-                       @RequestParam(required = false) MultipartFile urlPhotoArtiste,
-                       @RequestParam(required = false) String supprimerPhoto) {
+                       @RequestParam(value = "artistePhoto", required = false) MultipartFile file,
+                       @RequestParam(value = "supprimerPhoto", defaultValue = "false") boolean supprimerPhoto,
+                       RedirectAttributes redirectAttributes) {
 
-        if (artiste.getId() != null) {
-            Artiste existing = artisteService.findById(artiste.getId());
-            existing.setNom(artiste.getNom());
-            existing.setPrenom(artiste.getPrenom());
-            existing.setNomScene(artiste.getNomScene());
-            existing.setBiographie(artiste.getBiographie());
-            existing.setNationalite(artiste.getNationalite());
-            existing.setCachet(artiste.getCachet());
-            existing.setUrlFacebook(artiste.getUrlFacebook());
-            existing.setUrlInstagram(artiste.getUrlInstagram());
-            existing.setUrlSpotify(artiste.getUrlSpotify());
-            existing.setExigencesCatering(artiste.getExigencesCatering());
-            existing.setStyle(artiste.getStyle());
-            existing.setGroupe(artiste.getGroupe());
+        try {
+            if (artiste.getId() != null) {
+                Artiste existing = artisteService.findById(artiste.getId());
+                existing.setNom(artiste.getNom());
+                existing.setPrenom(artiste.getPrenom());
+                existing.setNomScene(artiste.getNomScene());
+                existing.setBiographie(artiste.getBiographie());
+                existing.setNationalite(artiste.getNationalite());
+                existing.setCachet(artiste.getCachet());
+                existing.setUrlFacebook(artiste.getUrlFacebook());
+                existing.setUrlInstagram(artiste.getUrlInstagram());
+                existing.setUrlSpotify(artiste.getUrlSpotify());
+                existing.setExigencesCatering(artiste.getExigencesCatering());
+                existing.setStyle(artiste.getStyle());
+                existing.setGroupe(artiste.getGroupe());
 
-            if ("true".equals(supprimerPhoto)) {
-                artisteService.supprimerPhoto(existing);
+                if (supprimerPhoto) {
+                    artisteService.supprimerPhoto(existing);
+                } else {
+                    artisteService.enregistrerPhoto(existing, file);
+                }
+                artisteService.save(existing);
             } else {
-                artisteService.enregistrerPhoto(existing, urlPhotoArtiste);
+                if (supprimerPhoto) {
+                    artisteService.supprimerPhoto(artiste);
+                } else {
+                    artisteService.enregistrerPhoto(artiste, file);
+                }
+                artisteService.save(artiste);
             }
-            artisteService.save(existing);
-        } else {
-            if ("true".equals(supprimerPhoto)) {
-                artisteService.supprimerPhoto(artiste);
-            } else {
-                artisteService.enregistrerPhoto(artiste, urlPhotoArtiste);
-            }
-            artisteService.save(artiste);
-        }
 
-        if (idGroupeParam != null) {
-            return "redirect:/groupe/edit?id=" + idGroupeParam;
+            if (idGroupeParam != null) {
+                return "redirect:/groupes/ajouter?id=" + idGroupeParam;
+            }
+            return "redirect:/artistes/liste";
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("erreur", e.getMessage());
+            String redirectUrl = "/artistes/ajouter";
+            if (artiste.getId() != null) {
+                redirectUrl += "?id=" + artiste.getId();
+                if (idGroupeParam != null) {
+                    redirectUrl += "&idGroupeParam=" + idGroupeParam;
+                }
+            } else if (idGroupeParam != null) {
+                redirectUrl += "?idGroupeParam=" + idGroupeParam;
+            }
+            return "redirect:" + redirectUrl;
         }
-        return "redirect:/artistes/liste";
     }
 
     @GetMapping("/photo/{id}")
@@ -150,8 +169,13 @@ public class ArtisteController {
     }
 
     @GetMapping("/delete/{id}")
-    public String delete(@PathVariable Long id) {
-        artisteService.deleteById(id);
+    public String delete(@PathVariable Long id, RedirectAttributes flash) {
+        try {
+            artisteService.deleteById(id);
+            flash.addFlashAttribute("message", "Artiste supprimé.");
+        } catch (RuntimeException e) {
+            flash.addFlashAttribute("erreur", "Artiste introuvable.");
+        }
         return "redirect:/artistes/liste";
     }
 }

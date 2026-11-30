@@ -1,5 +1,5 @@
 package com.hellmetz.festival.controller;
-
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.hellmetz.festival.model.Permission;
 import com.hellmetz.festival.model.Role;
 import com.hellmetz.festival.model.Utilisateur;
@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
 
 @Controller
 public class UtilisateurController {
@@ -125,38 +126,33 @@ public class UtilisateurController {
                        @RequestParam Long idRole,
                        @RequestParam(required = false) Boolean actif,
                        @RequestParam(value = "photoFile", required = false) MultipartFile photoFile,
-                       @RequestParam(value = "supprimerPhoto", required = false) String supprimerPhoto) {
+                       @RequestParam(value = "supprimerPhoto", required = false) String supprimerPhoto,
+                       RedirectAttributes redirectAttributes) {
         Role role = roleService.findById(idRole);
         if (utilisateur.getId() != null) {
             Utilisateur existing = utilisateurDetailService.findById(utilisateur.getId());
             if (existing == null) {
                 return "redirect:/festival/utilisateurs/liste";
             }
-            existing.setNom(utilisateur.getNom());
-            existing.setPrenom(utilisateur.getPrenom());
-            existing.setEmail(utilisateur.getEmail());
-            existing.setIdentifiant(utilisateur.getIdentifiant());
-            if (existing.getRoles() == null) {
-                existing.setRoles(new ArrayList<>());
-            } else {
-                existing.getRoles().clear();
-            }
-            if (role != null) {
-                existing.getRoles().add(role);
-            }
-            existing.setActif(actif != null && actif);
+            utilisateur.setRoles(role != null ? new ArrayList<>(List.of(role)) : new ArrayList<>());
+            utilisateur.setActif(actif != null && actif);
+            utilisateurDetailService.modifierUtilisateur(utilisateur);
+
+            existing = utilisateurDetailService.findById(utilisateur.getId());
             if ("true".equals(supprimerPhoto)) {
                 utilisateurDetailService.supprimerPhoto(existing);
             } else {
                 utilisateurDetailService.enregistrerPhoto(existing, photoFile);
             }
             utilisateurDetailService.save(existing);
+            redirectAttributes.addFlashAttribute("message", "Utilisateur modifié avec succès.");
         } else {
             if (role != null) {
                 utilisateur.setRoles(new ArrayList<>(List.of(role)));
             }
             utilisateurDetailService.enregistrerPhoto(utilisateur, photoFile);
             utilisateurDetailService.creerUtilisateur(utilisateur);
+            redirectAttributes.addFlashAttribute("message", "Utilisateur créé avec succès.");
         }
         return "redirect:/festival/utilisateurs/liste";
     }
