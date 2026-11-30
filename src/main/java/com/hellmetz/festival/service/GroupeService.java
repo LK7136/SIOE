@@ -9,8 +9,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -58,6 +62,34 @@ public class GroupeService {
 
     public Groupe save(Groupe groupe) {
         return groupeRepository.save(groupe);
+    }
+
+    public void enregistrerLogo(Groupe groupe, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return;
+        }
+        try {
+            String original = file.getOriginalFilename();
+            String extension = ".png";
+            if (original != null && original.contains(".")) {
+                extension = original.substring(original.lastIndexOf('.')).toLowerCase(Locale.ROOT);
+            }
+            String contentType = file.getContentType();
+            if (contentType == null || contentType.isBlank()) {
+                contentType = "image/png";
+            }
+            groupe.setUrlLogo("groupe_" + UUID.randomUUID().toString().substring(0, 8) + extension);
+            groupe.setLogoContentType(contentType);
+            groupe.setContenuLogo(file.getBytes());
+        } catch (IOException e) {
+            throw new RuntimeException("Erreur lors de l'enregistrement du logo", e);
+        }
+    }
+
+    public void supprimerLogo(Groupe groupe) {
+        groupe.setUrlLogo(null);
+        groupe.setLogoContentType(null);
+        groupe.setContenuLogo(null);
     }
 
     public void deleteById(Long id) {

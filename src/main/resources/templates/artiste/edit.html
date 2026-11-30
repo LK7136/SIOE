@@ -36,12 +36,12 @@
           <div class="col-auto" style="text-align:center">
             <label for="artistePhoto" style="cursor:pointer; display:inline-block;">
               <img id="preview"
-                   th:src="${not #strings.isEmpty(artiste.urlPhoto)} ? @{/uploads/artiste_image/{p}(p=${artiste.urlPhoto})} : @{/images/artistes/defaultAvatar.png}"
+                   th:src="${artiste.hasPhoto()} ? @{/artistes/photo/{id}(id=${artiste.id})} : @{/images/artistes/defaultAvatar.png}"
                    style="width:180px; height:180px; border-radius:5%; object-fit:cover;">
             </label>
             <input type="file" id="artistePhoto" name="artistePhoto" accept="image/png, image/jpeg, image/gif, image/webp, image/svg+xml" style="display:none;">
             <div id="containerBtnSupprimer"
-                 th:style="${#strings.isEmpty(artiste.urlPhoto)} ? 'display:none; margin-top:6px;' : 'display:block; margin-top:6px;'">
+                 th:style="${artiste.hasPhoto()} ? 'display:block; margin-top:6px;' : 'display:none; margin-top:6px;'">
               <button type="button" id="btnSupprimerPhoto" class="hm-btn-primary"
                       style="background-color:#6c757d; color:white;">
                 🗑️ Supprimer la photo
