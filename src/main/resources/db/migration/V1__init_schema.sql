@@ -391,8 +391,6 @@ create table style
     description text
 );
 
-alter table style
-    owner to postgres;
 
 create table artiste
 (
