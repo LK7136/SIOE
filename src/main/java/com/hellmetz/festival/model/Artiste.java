@@ -31,6 +31,12 @@ public class Artiste {
     @Column(name = "url_photo")
     private String urlPhoto;
 
+    @Column(name = "contenu_photo")
+    private byte[] contenuPhoto;
+
+    @Column(name = "photo_content_type", length = 100)
+    private String photoContentType;
+
     @Column(name = "nationalite")
     private String nationalite;
 
@@ -89,6 +95,18 @@ public class Artiste {
     public String getUrlPhoto() {return urlPhoto;}
 
     public void setUrlPhoto(String urlPhoto) {this.urlPhoto = urlPhoto;}
+
+    public byte[] getContenuPhoto() { return contenuPhoto; }
+
+    public void setContenuPhoto(byte[] contenuPhoto) { this.contenuPhoto = contenuPhoto; }
+
+    public String getPhotoContentType() { return photoContentType; }
+
+    public void setPhotoContentType(String photoContentType) { this.photoContentType = photoContentType; }
+
+    public boolean hasPhoto() {
+        return contenuPhoto != null && contenuPhoto.length > 0;
+    }
 
     public String getNationalite() {return nationalite;}
 

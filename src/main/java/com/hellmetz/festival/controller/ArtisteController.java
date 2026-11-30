@@ -1,26 +1,19 @@
 package com.hellmetz.festival.controller;
 
 import com.hellmetz.festival.model.Artiste;
-import com.hellmetz.festival.model.Groupe;
 import com.hellmetz.festival.service.ArtisteService;
 import com.hellmetz.festival.service.StyleService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-
 
 @Controller
 @RequestMapping("/artistes")
@@ -30,8 +23,6 @@ public class ArtisteController {
     private ArtisteService artisteService;
     @Autowired
     private StyleService styleService;
-
-    private static final String UPLOAD_DIR = System.getProperty("user.home") + "/Desktop/StageHellMetz/uploads/artistes/";
 
     @GetMapping("/liste")
     public String liste(
@@ -88,30 +79,35 @@ public class ArtisteController {
                        @RequestParam(required = false) MultipartFile urlPhotoArtiste,
                        @RequestParam(required = false) String supprimerPhoto) {
 
-        if ("true".equals(supprimerPhoto)) {
-            artiste.setUrlPhoto(null);
-        }
+        if (artiste.getId() != null) {
+            Artiste existing = artisteService.findById(artiste.getId());
+            existing.setNom(artiste.getNom());
+            existing.setPrenom(artiste.getPrenom());
+            existing.setNomScene(artiste.getNomScene());
+            existing.setBiographie(artiste.getBiographie());
+            existing.setNationalite(artiste.getNationalite());
+            existing.setCachet(artiste.getCachet());
+            existing.setUrlFacebook(artiste.getUrlFacebook());
+            existing.setUrlInstagram(artiste.getUrlInstagram());
+            existing.setUrlSpotify(artiste.getUrlSpotify());
+            existing.setExigencesCatering(artiste.getExigencesCatering());
+            existing.setStyle(artiste.getStyle());
+            existing.setGroupe(artiste.getGroupe());
 
-        if (urlPhotoArtiste != null && !urlPhotoArtiste.isEmpty()) {
-            try {
-                Path uploadPath = Paths.get(UPLOAD_DIR);
-                if (!Files.exists(uploadPath)) {
-                    Files.createDirectories(uploadPath);
-                }
-
-                String fileName = urlPhotoArtiste.getOriginalFilename();
-                Path targetLocation = uploadPath.resolve(fileName);
-                Files.copy(urlPhotoArtiste.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
-                artiste.setUrlPhoto(fileName);
-
-            } catch (IOException e) {
-                e.printStackTrace();
-                return "artiste/edit";
+            if ("true".equals(supprimerPhoto)) {
+                artisteService.supprimerPhoto(existing);
+            } else {
+                artisteService.enregistrerPhoto(existing, urlPhotoArtiste);
             }
+            artisteService.save(existing);
+        } else {
+            if ("true".equals(supprimerPhoto)) {
+                artisteService.supprimerPhoto(artiste);
+            } else {
+                artisteService.enregistrerPhoto(artiste, urlPhotoArtiste);
+            }
+            artisteService.save(artiste);
         }
-
-
-        artisteService.save(artiste);
 
         if (idGroupeParam != null) {
             return "redirect:/groupe/edit?id=" + idGroupeParam;
@@ -119,19 +115,38 @@ public class ArtisteController {
         return "redirect:/artistes/liste";
     }
 
-    @GetMapping("/uploads/{nomFichier:.+}")
-    public ResponseEntity<Resource> voirPhoto(@PathVariable String nomFichier) throws IOException {
-        Path cheminFichier = Paths.get(UPLOAD_DIR).resolve(nomFichier).normalize();
-        Resource resource = new UrlResource(cheminFichier.toUri());
-
-        if (!resource.exists() || !resource.isReadable()) {
+    @GetMapping("/photo/{id}")
+    public ResponseEntity<Resource> voirPhoto(@PathVariable Long id) {
+        try {
+            return repondrePhoto(artisteService.findById(id));
+        } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
+    }
 
+    @GetMapping("/uploads/{nomFichier:.+}")
+    public ResponseEntity<Resource> voirPhotoParNom(@PathVariable String nomFichier) {
+        Artiste artiste = artisteService.findAll().stream()
+                .filter(a -> nomFichier.equals(a.getUrlPhoto()))
+                .findFirst()
+                .orElse(null);
+        return repondrePhoto(artiste);
+    }
+
+    private ResponseEntity<Resource> repondrePhoto(Artiste artiste) {
+        if (artiste == null || !artiste.hasPhoto()) {
+            return ResponseEntity.notFound().build();
+        }
+        String contentType = artiste.getPhotoContentType();
+        if (contentType == null || contentType.isBlank()) {
+            contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        }
+        String fileName = artiste.getUrlPhoto() != null ? artiste.getUrlPhoto() : "photo";
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_TYPE, "image/jpeg")
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + nomFichier + "\"")
-                .body(resource);
+                .header(HttpHeaders.CONTENT_TYPE, contentType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                .contentLength(artiste.getContenuPhoto().length)
+                .body(new ByteArrayResource(artiste.getContenuPhoto()));
     }
 
     @GetMapping("/delete/{id}")

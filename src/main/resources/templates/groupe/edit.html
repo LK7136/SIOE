@@ -33,11 +33,11 @@
           <div class="col-auto" style="text-align:center">
             <label for="urlLogoGroupe" style="cursor:pointer; display:inline-block;">
               <img id="preview"
-                   th:src="${not #strings.isEmpty(groupe.urlLogo)} ? @{/groupes/uploads/{p}(p=${groupe.urlLogo})} : @{/images/groupes/defaultGroupeAvatar.png}"
+                   th:src="${groupe.hasLogo()} ? @{/groupes/logo/{id}(id=${groupe.id})} : @{/images/groupes/defaultGroupeAvatar.png}"
                    style="width:180px; height:180px; border-radius:5%; object-fit:cover;">
             </label>
             <input type="file" id="urlLogoGroupe" name="urlLogoGroupe" accept="image/*" style="display:none;">
-            <div th:if="${not #strings.isEmpty(groupe.urlLogo)}" style="margin-top:6px;">
+            <div th:if="${groupe.hasLogo()}" style="margin-top:6px;">
               <button type="button" id="btnSupprimerPhoto" class="hm-btn-primary"
                       style="background-color:#6c757d; color:white;">
                 🗑️ Supprimer la photo
@@ -178,11 +178,11 @@
           <tbody>
           <tr th:each="a : ${artistes}">
             <td>
-              <img th:if="${not #strings.isEmpty(a.urlPhoto)}"
-                   th:src="@{/artistes/uploads/{p}(p=${a.urlPhoto})}"
+              <img th:if="${a.hasPhoto()}"
+                   th:src="@{/artistes/photo/{id}(id=${a.id})}"
                    th:alt="${'Photo de ' + a.nom}"
                    style="width:50px; height:50px; border-radius:4px; object-fit:cover;">
-              <img th:unless="${not #strings.isEmpty(a.urlPhoto)}"
+              <img th:unless="${a.hasPhoto()}"
                    th:src="@{/images/artistes/defaultAvatar.png}"
                    alt="Photo par défaut"
                    style="width:50px; height:50px; border-radius:4px;">

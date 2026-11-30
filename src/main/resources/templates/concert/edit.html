@@ -157,7 +157,7 @@
                        onclick="checkOnlyOne(this)">
               </td>
               <td>
-                <img th:src="${not #strings.isEmpty(concert.groupe.urlLogo)} ? @{/groupes/uploads/{photo}(photo=${concert.groupe.urlLogo})} : @{/images/groupes/defaultGroupeAvatar.png}"
+                <img th:src="${concert.groupe.hasLogo()} ? @{/groupes/logo/{id}(id=${concert.groupe.id})} : @{/images/groupes/defaultGroupeAvatar.png}"
                      style="width: 50px; height: 50px; border-radius: 4px; object-fit: cover;">
               </td>
               <td><strong th:text="${concert.groupe.nomGroupe}"></strong> <span class="badge bg-primary text-xs ms-1">Actuel</span></td>
@@ -176,7 +176,7 @@
                        onclick="checkOnlyOne(this)">
               </td>
               <td>
-                <img th:src="${not #strings.isEmpty(g.urlLogo)} ? @{/groupes/uploads/{photo}(photo=${g.urlLogo})} : @{/images/groupes/defaultGroupeAvatar.png}"
+                <img th:src="${g.hasLogo()} ? @{/groupes/logo/{id}(id=${g.id})} : @{/images/groupes/defaultGroupeAvatar.png}"
                      style="width: 50px; height: 50px; border-radius: 4px; object-fit: cover;">
               </td>
               <td><strong th:text="${g.nomGroupe}"></strong></td>
