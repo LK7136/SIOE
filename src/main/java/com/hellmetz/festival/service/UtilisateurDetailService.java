@@ -1,5 +1,7 @@
 package com.hellmetz.festival.service;
 
+import com.hellmetz.festival.model.Permission;
+import com.hellmetz.festival.model.Role;
 import com.hellmetz.festival.model.Utilisateur;
 import com.hellmetz.festival.repository.UtilisateurRepository;
 import com.hellmetz.festival.security.UtilisateurDetails;
@@ -12,7 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -71,8 +76,27 @@ public class UtilisateurDetailService implements UserDetailsService {
         }
     }
 
+    /**
+     * Ne garde que les permissions reellement "individuelles" : celles deja portees par
+     * un des roles sont retirees, sinon elles resteraient figees sur l'utilisateur apres
+     * un changement de role.
+     */
+    private Set<Permission> sansPermissionsDesRoles(Collection<Permission> demandees, List<Role> roles) {
+        Set<Permission> resultat = new LinkedHashSet<>();
+        if (demandees != null) {
+            resultat.addAll(demandees);
+        }
+        if (roles != null) {
+            roles.forEach(r -> {
+                if (r.getPermissions() != null) resultat.removeAll(r.getPermissions());
+            });
+        }
+        return resultat;
+    }
+
     /** Cree un nouvel utilisateur avec mot de passe encode. */
     public void creerUtilisateur(Utilisateur utilisateur) {
+        utilisateur.setPermissions(sansPermissionsDesRoles(utilisateur.getPermissions(), utilisateur.getRoles()));
         utilisateur.setMotDePasse(passwordEncoder.encode(utilisateur.getMotDePasse()));
         utilisateur.setActif(true);
         utilisateur.setDateCreation(new Date());
@@ -93,10 +117,21 @@ public class UtilisateurDetailService implements UserDetailsService {
         existing.setIdentifiant(utilisateur.getIdentifiant());
         existing.setActif(utilisateur.getActif());
 
+        if (existing.getRoles() == null) {
+            existing.setRoles(new java.util.ArrayList<>());
+        }
         existing.getRoles().clear();
         if (utilisateur.getRoles() != null) {
             existing.getRoles().addAll(utilisateur.getRoles());
         }
+
+        // permissions individuelles : remplacees par celles du formulaire, hors permissions du role
+        if (existing.getPermissions() == null) {
+            existing.setPermissions(new LinkedHashSet<>());
+        }
+        existing.getPermissions().clear();
+        existing.getPermissions().addAll(
+                sansPermissionsDesRoles(utilisateur.getPermissions(), utilisateur.getRoles()));
 
         // mot de passe  seulement s'il a ete saisi et toujours encode
         if (utilisateur.getMotDePasse() != null && !utilisateur.getMotDePasse().isBlank()) {

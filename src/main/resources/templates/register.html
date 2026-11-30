@@ -189,7 +189,7 @@
                                 </div>
 
                                 <p class="mt-1 mb-0 text-muted titrecard" style="font-size: 0.8rem;">
-                                    Cliquez sur les cases pour personnaliser les accès.
+                                    Les permissions du rôle (verrouillées) sont toujours accordées ; cochez des cases pour ajouter des permissions individuelles.
                                 </p>
                             </div>
 
@@ -303,21 +303,24 @@
         }
 
         lastValidRole = idRole;
-
-        /* Réinitialise et pré-coche selon le rôle */
-        document.querySelectorAll(".chkPermission").forEach(function(cb) {
-            cb.checked = false;
-        });
-
-        if (idRole && permissionsParRole[idRole]) {
-            var permisAutorisees = permissionsParRole[idRole];
-            document.querySelectorAll(".chkPermission").forEach(function(cb) {
-                cb.checked = permisAutorisees.includes(parseInt(cb.value));
-            });
-        }
-
-        updateUI();
+        appliquerRole(idRole);
     });
+
+    /* Permissions du role : cochees et verrouillees (donc non envoyees) ;
+       les autres cases sont des permissions individuelles, seules envoyees au serveur. */
+    function appliquerRole(idRole) {
+        var duRole = (idRole && permissionsParRole[idRole]) ? permissionsParRole[idRole] : [];
+        document.querySelectorAll(".chkPermission").forEach(function(cb) {
+            var herite = duRole.includes(parseInt(cb.value));
+            if (cb.disabled && !herite) { cb.checked = false; }  /* heritee de l'ancien role */
+            cb.disabled = herite;
+            if (herite) { cb.checked = true; }
+            var item = document.getElementById("item_" + cb.value);
+            item.classList.toggle("heritee", herite);
+            item.title = herite ? "Héritée du rôle" : "";
+        });
+        updateUI();
+    }
 
     /* ── Clic manuel sur une permission ── */
     document.querySelectorAll(".chkPermission").forEach(function(cb) {
@@ -400,6 +403,8 @@
                 /* Sélectionner automatiquement le rôle créé */
                 select.value = role.idRole;
                 lastValidRole = String(role.idRole);
+                permissionsParRole[role.idRole] = [];   /* nouveau role : aucune permission */
+                appliquerRole(String(role.idRole));
 
                 showModalAlert('success', 'Rôle « ' + role.libelle + ' » créé avec succès !');
                 setTimeout(function() {

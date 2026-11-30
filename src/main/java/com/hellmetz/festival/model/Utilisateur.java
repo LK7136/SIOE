@@ -3,7 +3,9 @@ package com.hellmetz.festival.model;
 import jakarta.persistence.*;  // Importez les annotations JPA/Hibernate
 import jakarta.validation.constraints.*;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 
 
@@ -58,6 +60,15 @@ public class Utilisateur {
             inverseJoinColumns = @JoinColumn(name = "id_role")
     )
     private List<Role> roles;
+
+    /** Permissions individuelles, en plus de celles portees par les roles. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "permission_utilisateur",
+            joinColumns = @JoinColumn(name = "id_utilisateur"),
+            inverseJoinColumns = @JoinColumn(name = "id_permission")
+    )
+    private Set<Permission> permissions = new LinkedHashSet<>();
 
 
 
@@ -147,6 +158,30 @@ public class Utilisateur {
 
     public void setRoles(List<Role> roles) {
         this.roles = roles;
+    }
+
+    public Set<Permission> getPermissions() {
+        return permissions;
+    }
+
+    public void setPermissions(Set<Permission> permissions) {
+        this.permissions = permissions;
+    }
+
+    /** Permissions effectives = permissions des roles UNION permissions individuelles. */
+    public Set<Permission> getPermissionsEffectives() {
+        Set<Permission> effectives = new LinkedHashSet<>();
+        if (roles != null) {
+            for (Role role : roles) {
+                if (role.getPermissions() != null) {
+                    effectives.addAll(role.getPermissions());
+                }
+            }
+        }
+        if (permissions != null) {
+            effectives.addAll(permissions);
+        }
+        return effectives;
     }
 
     public Integer getElementsParPage() {

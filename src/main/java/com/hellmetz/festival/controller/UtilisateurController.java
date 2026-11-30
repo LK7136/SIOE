@@ -15,6 +15,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -81,25 +83,26 @@ public class UtilisateurController {
     @PostMapping("/register")
     public String register(@ModelAttribute Utilisateur utilisateur,
                            @RequestParam Long idRole,
+                           @RequestParam(required = false) List<Long> idsPermissions,
                            Model model) {
 
-        Role roleChoisi = roleService.findById(idRole);
+        Role roleChoisi = roleService.findByIdAvecPermissions(idRole);
 
         if (roleChoisi == null) {
             model.addAttribute("erreur", "Rôle invalide.");
-            model.addAttribute("roles", roleService.findAll());
+            alimenterPermissions(model, utilisateur);
             return "register";
         }
 
-        utilisateur.setRoles(java.util.List.of(roleChoisi));
-
+        utilisateur.setRoles(new java.util.ArrayList<>(List.of(roleChoisi)));
+        utilisateur.setPermissions(chargerPermissions(idsPermissions));
 
         try {
             utilisateurDetailService.creerUtilisateur(utilisateur);
             return "redirect:/login?success=created";
         } catch (Exception e) {
             model.addAttribute("erreur", "Erreur : " + e.getMessage());
-            model.addAttribute("roles", roleService.findAll());
+            alimenterPermissions(model, utilisateur);
             return "register";
         }
     }
@@ -134,17 +137,27 @@ public class UtilisateurController {
     @PostMapping("/festival/utilisateurs/edit")
     public String save(@ModelAttribute Utilisateur utilisateur,
                        @RequestParam Long idRole,
+                       @RequestParam(required = false) List<Long> idsPermissions,
                        @RequestParam(required = false) Boolean actif,
                        RedirectAttributes redirectAttributes) {
-        Role role = roleService.findById(idRole);
+        Role role = roleService.findByIdAvecPermissions(idRole);
+        if (role == null) {
+            redirectAttributes.addFlashAttribute("erreur", "Rôle invalide.");
+            return utilisateur.getId() != null
+                    ? "redirect:/festival/utilisateurs/ajouter?id=" + utilisateur.getId()
+                    : "redirect:/festival/utilisateurs/ajouter";
+        }
+
+        utilisateur.setRoles(new java.util.ArrayList<>(List.of(role)));
+        // seules les cases NON verrouillees (individuelles) sont envoyees par le formulaire
+        utilisateur.setPermissions(chargerPermissions(idsPermissions));
+
         if (utilisateur.getId() != null) {
-            utilisateur.setRoles(java.util.List.of(role));
             utilisateur.setActif(actif != null && actif);
             utilisateurDetailService.modifierUtilisateur(utilisateur);
             redirectAttributes.addFlashAttribute("message", "Utilisateur modifié avec succès.");
         } else {
             // Création
-            utilisateur.setRoles(java.util.List.of(role));
             utilisateurDetailService.creerUtilisateur(utilisateur);
             redirectAttributes.addFlashAttribute("message", "Utilisateur créé avec succès.");
         }
@@ -155,6 +168,13 @@ public class UtilisateurController {
     public String delete(@PathVariable Long id) {
         utilisateurDetailService.deleteById(id);
         return "redirect:/festival/utilisateurs/liste";
+    }
+
+    private Set<Permission> chargerPermissions(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new LinkedHashSet<>();
+        }
+        return new LinkedHashSet<>(permissionService.findAllById(ids));
     }
 
     private void alimenterPermissions(Model model, Utilisateur utilisateur){
@@ -183,6 +203,14 @@ public class UtilisateurController {
                             utilisateurPermissionsIds.add(id);
                         }
                     }
+                }
+            }
+        }
+        // + permissions individuelles : on affiche exactement les permissions effectives
+        if (utilisateur != null && utilisateur.getPermissions() != null) {
+            for (Permission p : utilisateur.getPermissions()) {
+                if (!utilisateurPermissionsIds.contains(p.getIdPermission())) {
+                    utilisateurPermissionsIds.add(p.getIdPermission());
                 }
             }
         }
