@@ -11,6 +11,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Rend les variables communes disponibles automatiquement
  * dans tous les templates Thymeleaf :
@@ -65,6 +68,22 @@ public class GlobalControllerAdvice {
             // BDD KO → valeur par défaut
         }
         model.addAttribute("appNom", appNom);
+
+        // Noms et emojis du menu : tous les paramètres qui commencent par "menu."
+        // Exemple : menu.get("menu.concerts.nom") -> "Concerts"
+        Map<String, String> menu = new HashMap<>();
+        try {
+            for (Parametre p : parametreService.findAll()) {
+                String code = p.getCodeParametre();
+                String valeur = p.getValeurParametre();
+                if (code != null && code.startsWith("menu.") && valeur != null && !valeur.isBlank()) {
+                    menu.put(code, valeur);
+                }
+            }
+        } catch (Exception ignored) {
+            // BDD KO → le menu garde ses textes par défaut
+        }
+        model.addAttribute("menu", menu);
 
         // Logo
         try {
