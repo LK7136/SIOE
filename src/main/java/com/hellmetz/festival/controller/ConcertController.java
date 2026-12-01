@@ -8,6 +8,7 @@ import com.hellmetz.festival.service.ConcertService;
 import com.hellmetz.festival.service.ConcertService.FenetreFestival;
 import com.hellmetz.festival.service.EditionService;
 import com.hellmetz.festival.service.GroupeService;
+import com.hellmetz.festival.service.PaginationService;
 import com.hellmetz.festival.service.ParametreService;
 import com.hellmetz.festival.service.SceneService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -36,12 +38,20 @@ public class ConcertController {
     private GroupeService groupeService;
     @Autowired
     private ParametreService parametreService;
+    @Autowired
+    private PaginationService paginationService; // Ticket #8 : éléments par page
 
     @GetMapping("/liste")
     public String listConcerts(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") String taille,
-            Model model) {
+            @RequestParam(required = false) String taille,
+            Model model,
+            Principal principal) {
+
+        // Ticket #8 : si aucune taille n'est choisie, on prend celle des paramètres
+        if (taille == null) {
+            taille = paginationService.tailleParDefaut(principal);
+        }
 
         boolean tout = "tout".equalsIgnoreCase(taille);
         Page<Concert> pageConcerts = tout
