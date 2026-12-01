@@ -7,27 +7,76 @@
 </head>
 <body>
 <div th:fragment="content">
-    <div class="hm-card">
+    <link rel="stylesheet" th:href="@{/css/concertListe.css}">
+
+    <div class="hm-card lc-page">
         <div class="hm-card-header">
             <div>
                 <div class="hm-tag">Gestion</div>
                 <div class="hm-card-title">Concerts du HellMetz Festival</div>
+                <!-- Résumé : chaque compteur est un raccourci vers le filtre correspondant -->
+                <div class="lc-resume">
+                    <span th:text="${nbConcerts > 1 ? nbConcerts + ' concerts' : nbConcerts + ' concert'}">52 concerts</span>
+                    <a th:if="${nbAlertes > 0}" class="lc-resume-alerte"
+                       th:href="@{/concerts/liste(avecAlerte=true, taille=${taille})}"
+                       th:text="${nbAlertes} + ' avec alerte'">4 avec alerte</a>
+                    <a th:if="${nbSansGroupe > 0}" class="lc-resume-sans-groupe"
+                       th:href="@{/concerts/liste(sansGroupe=true, taille=${taille})}"
+                       th:text="${nbSansGroupe} + ' sans groupe'">5 sans groupe</a>
+                </div>
             </div>
             <a sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')"
                th:href="@{/concerts/ajouter}" class="btn btn-primary">
                 <i class="bi bi-plus-lg me-1"></i>Nouveau concert
             </a>
         </div>
+
         <!-- Ticket #14 : messages flash après enregistrement ou suppression -->
         <div th:if="${message}" class="alert alert-success m-3" th:text="${message}"></div>
-        <div style="display:flex; justify-content:flex-end; align-items:center; gap:.5rem; padding:.5rem 0;">
-            <form th:action="@{/concerts/liste}" method="get"
-                  style="display:flex; align-items:center; gap:.5rem; margin:0;">
-                <!-- on revient en page 1 quand on change la taille -->
-                <input type="hidden" name="page" value="0">
-                <label for="taille" style="font-size:.9rem;">Afficher</label>
-                <select id="taille" name="taille" class="form-select" style="width:auto;"
-                        onchange="this.form.submit()">
+
+        <!-- ===================== Filtres (GET : l'URL garde les filtres) ===================== -->
+        <form th:action="@{/concerts/liste}" method="get" class="lc-filtres" role="search">
+            <input type="hidden" name="page" value="0">
+
+            <div class="input-group lc-recherche">
+                <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                <input type="search" name="q" class="form-control" th:value="${filtre.recherche}"
+                       placeholder="Groupe ou scène…" aria-label="Rechercher un groupe ou une scène">
+                <button type="submit" class="btn btn-outline-secondary">Rechercher</button>
+            </div>
+
+            <!-- Scènes : boutons radio présentés en pastilles, envoi immédiat -->
+            <div class="lc-pastilles" role="radiogroup" aria-label="Filtrer par scène">
+                <input type="radio" class="btn-check" name="scene" id="scene-toutes" value=""
+                       th:checked="${filtre.sceneId == null}" onchange="this.form.submit()">
+                <label class="lc-pastille" for="scene-toutes">Toutes les scènes</label>
+
+                <th:block th:each="s : ${scenes}">
+                    <input type="radio" class="btn-check" name="scene" th:id="'scene-' + ${s.id}" th:value="${s.id}"
+                           th:checked="${filtre.sceneId == s.id}" onchange="this.form.submit()">
+                    <label class="lc-pastille" th:for="'scene-' + ${s.id}">
+                        <span class="lc-point" th:classappend="'lc-couleur-' + ${couleursScenes[s.id]}"></span>
+                        <span th:text="${s.nom}">Main Stage 1</span>
+                    </label>
+                </th:block>
+            </div>
+
+            <div class="lc-pastilles">
+                <input type="checkbox" class="btn-check" name="sansGroupe" id="f-sans-groupe" value="true"
+                       th:checked="${filtre.sansGroupe}" onchange="this.form.submit()">
+                <label class="lc-pastille" for="f-sans-groupe">À programmer</label>
+
+                <input type="checkbox" class="btn-check" name="avecAlerte" id="f-alerte" value="true"
+                       th:checked="${filtre.avecAlerte}" onchange="this.form.submit()">
+                <label class="lc-pastille" for="f-alerte">Avec alerte</label>
+            </div>
+
+            <div class="lc-taille">
+                <label for="taille">Afficher</label>
+                <select id="taille" name="taille" class="form-select" onchange="this.form.submit()">
+                    <!-- taille venue des paramètres, si elle n'est pas dans la liste -->
+                    <option th:unless="${#lists.contains({'5','10','20','50','100','tout'}, taille)}"
+                            th:value="${taille}" th:text="${taille}" selected></option>
                     <option value="5"    th:selected="${taille == '5'}">5</option>
                     <option value="10"   th:selected="${taille == '10'}">10</option>
                     <option value="20"   th:selected="${taille == '20'}">20</option>
@@ -35,100 +84,117 @@
                     <option value="100"  th:selected="${taille == '100'}">100</option>
                     <option value="tout" th:selected="${taille == 'tout'}">Tout</option>
                 </select>
-                <span style="font-size:.9rem;">par page</span>
-            </form>
-        </div>
-        <div th:if="${#lists.isEmpty(concerts)}" style="padding: 40px; text-align: center;">
-            <p>Aucun concert enregistré pour le moment.</p>
+                <span>par page</span>
+            </div>
+
+            <a th:if="${filtre.estActif()}" th:href="@{/concerts/liste(taille=${taille})}" class="lc-reinitialiser">
+                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Effacer les filtres
+            </a>
+        </form>
+
+        <!-- ===================== Aucun résultat ===================== -->
+        <div th:if="${#lists.isEmpty(jours)}" class="lc-vide">
+            <p th:if="${filtre.estActif()}">Aucun concert ne correspond aux filtres.</p>
+            <p th:unless="${filtre.estActif()}">Aucun concert enregistré pour le moment.</p>
         </div>
 
-        <div th:unless="${#lists.isEmpty(concerts)}" class="table-responsive">
-            <table class="hm-table">
+        <!-- ===================== Tableau regroupé par jour ===================== -->
+        <div th:unless="${#lists.isEmpty(jours)}" class="table-responsive">
+            <table class="lc-table">
                 <thead>
                 <tr>
-                    <th>Scène</th>
-                    <th>Groupe</th>
-                    <th>Statut</th>
-                    <th>Début</th>
-                    <th>Fin</th>
-                    <th>Balance début</th>
-                    <th>Balance fin</th>
-                    <th>Décibels max</th>
-                    <th sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')">Actions</th>
+                    <th scope="col">Horaire</th>
+                    <th scope="col">Scène</th>
+                    <th scope="col">Groupe</th>
+                    <th scope="col">Balance</th>
+                    <th scope="col">Son max</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col" class="text-end" sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')">Actions</th>
                 </tr>
                 </thead>
-                <tbody>
-                <tr th:each="c : ${concerts}">
-                    <td th:text="${c.scene != null ? c.scene.nom : ''}"></td>
-
-                    <td>
-                        <span th:if="${c.groupe != null}" th:text="${c.groupe.nomGroupe}"></span>
-                        <span th:unless="${c.groupe != null}">Aucun groupe</span>
+                <tbody th:each="jour : ${jours}">
+                <tr class="lc-jour">
+                    <th colspan="7" scope="colgroup">
+                        <span th:text="${jour.titre}">Lundi 30 novembre 2026</span>
+                        <span class="lc-jour-nombre" th:text="'· ' + ${jour.nombre()}">· 4 concerts</span>
+                    </th>
+                </tr>
+                <tr th:each="l : ${jour.lignes}" th:classappend="${l.aAlerteGrave()} ? 'lc-ligne--grave'">
+                    <td class="lc-horaire">
+                        <div class="lc-horaire-principal" th:text="${l.horaire}">15h00 – 15h45</div>
+                        <div class="lc-discret" th:text="${l.duree}">45 min</div>
                     </td>
-
-                    <td>
-                        <span th:if="${#strings.equalsIgnoreCase(c.statut, 'Annulé')}"
-                              style="background:#e74c3c; color:white; padding:3px 10px;
-                              border-radius:12px; font-size:0.8em; font-weight:600; display:inline-block;">❌ Annulé
-                        </span>
-
-                        <span th:unless="${#strings.equalsIgnoreCase(c.statut, 'Annulé')}"
-                              class="hm-pill"
-                              th:text="${c.statut}">
-
-                        </span>
+                    <td class="text-nowrap">
+                        <th:block th:if="${l.concert.scene != null}">
+                            <span class="lc-point" th:classappend="'lc-couleur-' + ${couleursScenes[l.concert.scene.id] ?: 0}"></span>
+                            <span th:text="${l.concert.scene.nom}">Main Stage 1</span>
+                        </th:block>
+                        <span th:if="${l.concert.scene == null}" class="lc-discret">Aucune scène</span>
                     </td>
-                    <td th:text="${c.dateHeureDebut}"></td>
-                    <td th:text="${c.dateHeureFin}"></td>
-                    <td th:text="${c.heureBalanceDebut}"></td>
-                    <td th:text="${c.heureBalanceFin}"></td>
-                    <td><span class="hm-pill" th:text="${c.decibelsMax} + ' dB'"></span></td>
-
-                    <td sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')">
-                        <a class="hm-link-site"
-                           th:href="@{/concerts/ajouter(id=${c.id})}">
-                            ✏️ éditer
+                    <td class="lc-groupe">
+                        <strong th:if="${l.concert.groupe != null}" th:text="${l.concert.groupe.nomGroupe}">Alcest</strong>
+                        <th:block th:if="${l.concert.groupe == null}">
+                            <a sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')" class="lc-choisir-groupe"
+                               th:href="@{/concerts/ajouter(id=${l.concert.id})}">+ Choisir un groupe</a>
+                            <span sec:authorize="!hasAnyRole('ADMIN', 'ORGANISATEUR')" class="lc-discret">Aucun groupe</span>
+                        </th:block>
+                        <ul th:if="${l.aAlerte()}" class="lc-alertes">
+                            <li th:each="a : ${l.alertes}" th:classappend="${a.grave} ? 'lc-alerte--grave'">
+                                <i class="bi" th:classappend="${a.grave} ? 'bi-exclamation-octagon' : 'bi-exclamation-triangle'"
+                                   aria-hidden="true"></i>
+                                <span th:text="${a.message}">Même créneau que le concert de Blind Guardian</span>
+                            </li>
+                        </ul>
+                    </td>
+                    <td class="lc-horaire-secondaire">
+                        <span th:if="${!#strings.isEmpty(l.balance)}" th:text="${l.balance}">09h00 – 09h45</span>
+                        <span th:if="${#strings.isEmpty(l.balance)}" class="lc-discret">—</span>
+                    </td>
+                    <td class="text-nowrap" th:text="${l.concert.decibelsMax} + ' dB'">100 dB</td>
+                    <td>
+                        <span class="lc-statut" th:classappend="${#strings.equalsIgnoreCase(l.concert.statut, 'Annulé')} ? 'lc-statut--annule'"
+                              th:text="${l.concert.statut}">Programmé</span>
+                    </td>
+                    <td class="text-end text-nowrap" sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')">
+                        <a class="lc-action" th:href="@{/concerts/ajouter(id=${l.concert.id})}"
+                           aria-label="Modifier le concert" title="Modifier">
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
                         </a>
-                        &nbsp;|&nbsp;
-                        <a class="hm-link-site"
-                           th:href="@{/concerts/delete/{id}(id=${c.id})}"
+                        <a class="lc-action lc-action--supprimer" th:href="@{/concerts/delete/{id}(id=${l.concert.id})}"
+                           aria-label="Supprimer le concert" title="Supprimer"
                            onclick="return confirm('Supprimer ce concert ?');">
-                            🗑️ supprimer
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </a>
                     </td>
                 </tr>
                 </tbody>
             </table>
-            <nav th:if="${taille != 'tout' and page.totalPages > 1}"
-                 style="display:flex; justify-content:space-between; align-items:center; padding:1rem 0;">
-
-    <span style="font-size:.85rem; color:var(--hm-text-muted);"
-          th:text="${page.totalElements} + ' concerts au total'">0 concerts</span>
-
-                <ul class="pagination mb-0">
-                    <!-- Précédent -->
-                    <li class="page-item" th:classappend="${page.first} ? 'disabled'">
-                        <a class="page-link"
-                           th:href="@{/concerts/liste(page=${page.number - 1}, taille=${taille})}">‹</a>
-                    </li>
-
-                    <!-- Numéros de page (affichage 1-based) -->
-                    <li class="page-item"
-                        th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
-                        th:classappend="${i == page.number} ? 'active'">
-                        <a class="page-link"
-                           th:href="@{/concerts/liste(page=${i}, taille=${taille})}"
-                           th:text="${i + 1}">1</a>
-                    </li>
-
-                    <!-- Suivant -->
-                    <li class="page-item" th:classappend="${page.last} ? 'disabled'">
-                        <a class="page-link"
-                           th:href="@{/concerts/liste(page=${page.number + 1}, taille=${taille})}">›</a>
-                    </li>
-                </ul>
-            </nav>
         </div>
+
+        <!-- ===================== Pagination (garde les filtres) ===================== -->
+        <nav th:if="${taille != 'tout' and page.totalPages > 1}" class="lc-pagination" aria-label="Pagination">
+            <span class="lc-discret"
+                  th:text="'Concerts ' + (${page.number * page.size + 1}) + ' à ' + (${page.number * page.size + page.numberOfElements}) + ' sur ' + ${page.totalElements}">
+                Concerts 1 à 10 sur 52
+            </span>
+            <ul class="pagination mb-0">
+                <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                    <a class="page-link" aria-label="Page précédente"
+                       th:href="@{/concerts/liste(page=${page.number - 1}, taille=${taille}, q=${filtre.recherche}, scene=${filtre.sceneId}, sansGroupe=${filtre.sansGroupe}, avecAlerte=${filtre.avecAlerte})}">‹</a>
+                </li>
+                <li class="page-item"
+                    th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+                    th:classappend="${i == page.number} ? 'active'">
+                    <a class="page-link" th:attr="aria-current=${i == page.number} ? 'page'"
+                       th:href="@{/concerts/liste(page=${i}, taille=${taille}, q=${filtre.recherche}, scene=${filtre.sceneId}, sansGroupe=${filtre.sansGroupe}, avecAlerte=${filtre.avecAlerte})}"
+                       th:text="${i + 1}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                    <a class="page-link" aria-label="Page suivante"
+                       th:href="@{/concerts/liste(page=${page.number + 1}, taille=${taille}, q=${filtre.recherche}, scene=${filtre.sceneId}, sansGroupe=${filtre.sansGroupe}, avecAlerte=${filtre.avecAlerte})}">›</a>
+                </li>
+            </ul>
+        </nav>
     </div>
 </div>
 </body>
