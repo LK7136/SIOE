@@ -1,7 +1,7 @@
 package com.hellmetz.festival.controller;
 
-import com.hellmetz.festival.model.Parametre;
 import com.hellmetz.festival.model.Utilisateur;
+import com.hellmetz.festival.parametre.CodesParametres;
 import com.hellmetz.festival.security.UtilisateurDetails;
 import com.hellmetz.festival.service.ParametreService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +25,7 @@ import java.util.Map;
 public class GlobalControllerAdvice {
 
     private static final String DEFAULT_APP_NOM = "SIOE";
+    private static final String DEFAULT_THEME = "Sombre";
 
     @Autowired
     private ParametreService parametreService;

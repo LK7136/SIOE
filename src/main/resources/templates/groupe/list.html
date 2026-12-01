@@ -58,8 +58,14 @@
 
                 <tr th:each="g : ${groupes}">
                     <td>
-                        <img th:src="${#strings.isEmpty(g.urlLogo)} ? @{/images/groupes/defaultGroupeAvatar.png} : (${#strings.startsWith(g.urlLogo, 'http')} ? ${g.urlLogo} : @{/uploads/groupe_image/{photo}(photo=${g.urlLogo})})"
+                        <img th:if="${g.hasLogo()}"
+                             th:src="@{/groupes/logo/{id}(id=${g.id})}"
                              th:alt="${'Photo de ' + g.nomGroupe}"
+                             style="width: 50px; height: 50px; border-radius: 4px; object-fit: cover;">
+
+                        <img th:unless="${g.hasLogo()}"
+                             th:src="@{/images/groupes/defaultGroupeAvatar.png}"
+                             alt="Photo par défaut"
                              style="width: 50px; height: 50px; border-radius: 4px; object-fit: cover;">
                     </td>
 

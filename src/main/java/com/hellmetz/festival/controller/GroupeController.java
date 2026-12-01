@@ -7,10 +7,11 @@ import com.hellmetz.festival.model.Style;
 import com.hellmetz.festival.repository.StyleRepository;
 import com.hellmetz.festival.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,11 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.List;
 
@@ -40,16 +36,6 @@ public class GroupeController {
     private StyleService styleService;
     @Autowired
     private StyleRepository styleRepository;
-
-    private final StorageService storageService;
-
-
-    private static final String SUB_DIR = "groupe_image";
-
-    public GroupeController(GroupeService groupeService, StorageService storageService) {
-        this.groupeService = groupeService;
-        this.storageService = storageService;
-    }
 
     @GetMapping("/liste")
     public String listGroupes(
@@ -218,73 +204,99 @@ public class GroupeController {
                        @RequestParam(value = "stylesId", required = false) List<Long> stylesId,
                        RedirectAttributes redirectAttributes) {
 
-
-        if (groupe.getId() != null) {
-            Groupe existant = groupeService.findById(groupe.getId());
-            if (existant != null) {
-                groupe.setUrlLogo(existant.getUrlLogo());
-            }
-        }
-
         try {
-
-            // suppression de la photo
-            if (supprimerPhoto && groupe.getUrlLogo() != null) {
-                storageService.delete(groupe.getUrlLogo(), SUB_DIR);
-                groupe.setUrlLogo(null);
-            }
-
-            // upload et remplacement de la photo
-            if (file != null && !file.isEmpty()) {
-                // nettoy de l'ancien fichier
-                if (groupe.getUrlLogo() != null) {
-                    storageService.delete(groupe.getUrlLogo(), SUB_DIR);
-                }
-                // Enregistrement du nouveau fichier dans "groupe_image"
-                String newFilename = storageService.store(file, SUB_DIR);
-                groupe.setUrlLogo(newFilename);
-            }
-
-            // Gestion des styles
-            if (groupe.getStylesDuGroupe() != null) {
-                groupe.getStylesDuGroupe().clear();
+            Groupe cible;
+            if (groupe.getId() != null) {
+                cible = groupeService.findById(groupe.getId());
+                cible.setNomGroupe(groupe.getNomGroupe());
+                cible.setDescription(groupe.getDescription());
+                cible.setActif(groupe.getActif());
+                cible.setAnneeCreation(groupe.getAnneeCreation());
+                cible.setVilleOrigine(groupe.getVilleOrigine());
+                cible.setPaysOrigine(groupe.getPaysOrigine());
+                cible.setSiteWeb(groupe.getSiteWeb());
+                cible.setUrlFacebook(groupe.getUrlFacebook());
+                cible.setUrlInstagram(groupe.getUrlInstagram());
+                cible.setUrlYoutube(groupe.getUrlYoutube());
+                cible.setUrlSpotify(groupe.getUrlSpotify());
+                cible.setEmailContact(groupe.getEmailContact());
+                cible.setTelephoneContact(groupe.getTelephoneContact());
+                cible.setUrlFicheTechnique(groupe.getUrlFicheTechnique());
             } else {
-                groupe.setStylesDuGroupe(new HashSet<>());
+                cible = groupe;
+            }
+
+            if (supprimerPhoto) {
+                groupeService.supprimerLogo(cible);
+            } else {
+                groupeService.enregistrerLogo(cible, file);
+            }
+
+            if (cible.getStylesDuGroupe() != null) {
+                cible.getStylesDuGroupe().clear();
+            } else {
+                cible.setStylesDuGroupe(new HashSet<>());
             }
 
             if (stylesId != null) {
                 for (Long idStyle : stylesId) {
                     Style style = styleRepository.findById(idStyle)
                             .orElseThrow(() -> new IllegalArgumentException("Style introuvable : " + idStyle));
-                    groupe.addStyles(style);
+                    cible.addStyles(style);
                 }
             }
 
-            groupeService.save(groupe);
+            groupeService.save(cible);
             return "redirect:/groupes/liste";
 
         } catch (IllegalArgumentException e) {
-            // Récupère les erreurs de validation (mauvais format, style introuvable, etc.)
             redirectAttributes.addFlashAttribute("erreur", e.getMessage());
             return "redirect:/groupes/ajouter" + (groupe.getId() != null ? "?id=" + groupe.getId() : "");
         }
     }
 
+    @GetMapping("/logo/{id}")
+    public ResponseEntity<Resource> voirLogo(@PathVariable Long id) {
+        try {
+            return repondreLogo(groupeService.findById(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping("/uploads/{nomFichier:.+}")
+    public ResponseEntity<Resource> voirLogoParNom(@PathVariable String nomFichier) {
+        Groupe groupe = groupeService.findAll().stream()
+                .filter(g -> nomFichier.equals(g.getUrlLogo()))
+                .findFirst()
+                .orElse(null);
+        return repondreLogo(groupe);
+    }
+
+    private ResponseEntity<Resource> repondreLogo(Groupe groupe) {
+        if (groupe == null || !groupe.hasLogo()) {
+            return ResponseEntity.notFound().build();
+        }
+        String contentType = groupe.getLogoContentType();
+        if (contentType == null || contentType.isBlank()) {
+            contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        }
+        String fileName = groupe.getUrlLogo() != null ? groupe.getUrlLogo() : "logo";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, contentType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                .contentLength(groupe.getContenuLogo().length)
+                .body(new ByteArrayResource(groupe.getContenuLogo()));
+    }
 
     @GetMapping("/delete/{id}")
     public String delete(@PathVariable Long id, RedirectAttributes flash) {
-        Groupe groupe = groupeService.findById(id);
-        if (groupe == null) {
+        try {
+            groupeService.deleteById(id);
+            flash.addFlashAttribute("message", "Groupe supprimé.");
+        } catch (RuntimeException e) {
             flash.addFlashAttribute("erreur", "Groupe introuvable.");
-            return "redirect:/groupes/liste";
         }
-
-        if (groupe.getUrlLogo() != null) {
-            storageService.delete(groupe.getUrlLogo(), SUB_DIR);
-        }
-
-        groupeService.deleteById(id);
-        flash.addFlashAttribute("message", "Groupe supprimé.");
         return "redirect:/groupes/liste";
     }
 }
