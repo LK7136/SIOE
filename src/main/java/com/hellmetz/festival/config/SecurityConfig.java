@@ -59,6 +59,8 @@ public class SecurityConfig {
                         // accès au back office réservé aux admins
                         .requestMatchers("/festival/**").hasRole("ADMIN")
                         // reste des ressources : utilisateur authentifié
+                        .requestMatchers("/profil/**", "/uploads/**").authenticated()
+
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

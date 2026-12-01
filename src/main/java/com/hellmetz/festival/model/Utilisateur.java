@@ -57,6 +57,9 @@ public class Utilisateur {
     @Column(name = "elements_par_page", nullable = false, columnDefinition = "integer default 10")
     private Integer elementsParPage = 10;
 
+    @Column(name = "photo_profil", length = 255)
+    private String photoProfil;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "role_utilisateur",
@@ -112,4 +115,7 @@ public class Utilisateur {
 
     public Integer getElementsParPage() { return elementsParPage; }
     public void setElementsParPage(Integer elementsParPage) { this.elementsParPage = elementsParPage; }
+
+    public String getPhotoProfil() {return photoProfil;}
+    public void setPhotoProfil(String photoProfil) {this.photoProfil = photoProfil;}
 }
