@@ -152,6 +152,7 @@ public class UtilisateurController {
                        @RequestParam(value = "supprimerPhoto", required = false) String supprimerPhoto,
                        @AuthenticationPrincipal UtilisateurDetails currentUser,
                        RedirectAttributes redirectAttributes) {
+
         Role role = roleService.findById(idRole);
         if (utilisateur.getId() != null) {
             Utilisateur existing = utilisateurDetailService.findById(utilisateur.getId());
@@ -159,6 +160,10 @@ public class UtilisateurController {
                 return "redirect:/festival/utilisateurs/liste";
             }
 
+                Long ancienRoleId = (existing.getRoles() != null && !existing.getRoles().isEmpty())
+                        ? existing.getRoles().get(0).getIdRole()
+                        : null;
+                boolean roleModifie = !java.util.Objects.equals(ancienRoleId, idRole);
             boolean nouveauActif = actif != null && actif;
             boolean vaEtreDesactive = !nouveauActif;
             boolean isSelf = currentUser != null && currentUser.getUtilisateur().getId().equals(existing.getId());
@@ -188,7 +193,7 @@ public class UtilisateurController {
             }
             utilisateurDetailService.save(existing);
 
-            if (vaEtreDesactive) {
+            if (vaEtreDesactive || roleModifie) {
                 utilisateurDetailService.expirerSessionsUtilisateur(existing.getId());
             }
             redirectAttributes.addFlashAttribute("message", "Utilisateur modifié avec succès.");
