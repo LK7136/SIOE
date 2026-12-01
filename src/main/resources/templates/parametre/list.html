@@ -15,7 +15,7 @@
             </div>
         </div>
 
-                <div class="p-4">
+        <div class="p-4">
 
             <div class="mb-0" style="border-bottom: 2px solid #dee2e6; display:flex; gap:4px;">
                 <button type="button" id="tab-general" onclick="switchTab('general')"
@@ -126,6 +126,77 @@
                                 <input type="text" class="form-control" name="valeurs" th:value="${p.valeurParametre}">
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Noms et emojis des entrées du menu (paramètres menu.*) -->
+                    <div class="mb-4 p-3" style="border:1px solid #333; border-radius:8px;">
+                        <div style="color:#3498db; font-weight:700; margin-bottom:16px;">🧭 Menu</div>
+
+                        <!-- 1. Choix de l'entrée du menu à modifier -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="choixMenu" class="form-label fw-bold">Entrée à modifier</label>
+                                <select id="choixMenu" class="form-select" onchange="afficherEntreeMenu()">
+                                    <!-- une option par paramètre "menu.xxx.nom" ; value = xxx -->
+                                    <option th:each="p : ${parametres}"
+                                            th:if="${#strings.startsWith(p.codeParametre, 'menu.') and #strings.endsWith(p.codeParametre, '.nom')}"
+                                            th:value="${#strings.substringBefore(#strings.substringAfter(p.codeParametre, 'menu.'), '.')}"
+                                            th:text="${p.valeurParametre}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Aperçu</label>
+                                <div id="apercuMenu" class="form-control" style="background:transparent; color:inherit;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Champs nom + emoji : tous envoyés au serveur, mais seuls ceux de l'entrée choisie sont visibles -->
+                        <div class="row">
+                            <div th:each="p : ${parametres}"
+                                 th:if="${#strings.startsWith(p.codeParametre, 'menu.')}"
+                                 th:attr="data-entree=${#strings.substringBefore(#strings.substringAfter(p.codeParametre, 'menu.'), '.')}"
+                                 class="col-md-6 mb-3 champ-menu">
+                                <input type="hidden" name="ids" th:value="${p.idParametre}">
+                                <label class="form-label fw-bold"
+                                       th:text="${#strings.endsWith(p.codeParametre, '.nom')} ? 'Nom affiché' : 'Emoji'"></label>
+                                <input type="text" class="form-control" name="valeurs"
+                                       th:classappend="${#strings.endsWith(p.codeParametre, '.nom')} ? 'menu-nom' : 'menu-emoji'"
+                                       th:value="${p.valeurParametre}" oninput="majApercuMenu()">
+                            </div>
+                        </div>
+
+                        <script>
+                            // Affiche seulement les 2 champs de l'entrée choisie dans la liste
+                            function afficherEntreeMenu() {
+                                const choix = document.getElementById('choixMenu').value;
+                                document.querySelectorAll('.champ-menu').forEach(function (champ) {
+                                    if (champ.dataset.entree === choix) {
+                                        champ.style.display = '';
+                                    } else {
+                                        champ.style.display = 'none';
+                                    }
+                                });
+                                majApercuMenu();
+                            }
+
+                            // Aperçu en direct : « emoji nom »
+                            function majApercuMenu() {
+                                const choix = document.getElementById('choixMenu').value;
+                                const bloc = '.champ-menu[data-entree="' + choix + '"] ';
+                                const nom = document.querySelector(bloc + '.menu-nom');
+                                const emoji = document.querySelector(bloc + '.menu-emoji');
+                                let texte = '';
+                                if (emoji) {
+                                    texte = emoji.value + ' ';
+                                }
+                                if (nom) {
+                                    texte = texte + nom.value;
+                                }
+                                document.getElementById('apercuMenu').textContent = texte;
+                            }
+
+                            afficherEntreeMenu(); // au chargement : affiche la première entrée
+                        </script>
                     </div>
 
                     <div class="mb-4 p-3" style="border:1px solid #333; border-radius:8px;">
