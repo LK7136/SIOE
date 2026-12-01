@@ -14,11 +14,12 @@
                 <div class="hm-card-title" th:text="'Concerts du ' + ${appNom} + ' Festival'">Concerts</div>
             </div>
             <a sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')"
-               th:href="@{/concerts/ajouter}" class="hm-btn-primary">
-                <span>＋</span>
-                <span>Nouveau concert</span>
+               th:href="@{/concerts/ajouter}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Nouveau concert
             </a>
         </div>
+        <!-- Ticket #14 : messages flash après enregistrement ou suppression -->
+        <div th:if="${message}" class="alert alert-success m-3" th:text="${message}"></div>
         <div style="display:flex; justify-content:flex-end; align-items:center; gap:.5rem; padding:.5rem 0;">
             <form th:action="@{/concerts/liste}" method="get"
                   style="display:flex; align-items:center; gap:.5rem; margin:0;">

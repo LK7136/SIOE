@@ -16,8 +16,8 @@
           <span th:unless="${concert.id != null}">Nouveau concert</span>
         </div>
       </div>
-      <a th:href="@{/concerts/liste}" class="hm-btn-primary" style="background-color:#6c757d; color:white;">
-        <span>←</span><span>Retour à la liste</span>
+      <a th:href="@{/concerts/liste}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Retour
       </a>
     </div>
 
@@ -55,8 +55,8 @@
                 <option th:each="edition : ${editions}"
                         th:value="${edition.id}"
                         th:text="${edition.nomEdition}"
-                        th:attr="data-debut=${edition.dateDebut != null ? #dates.format(edition.dateDebut, 'yyyy-MM-dd') : ''},
-                                 data-fin=${edition.dateFin != null ? #dates.format(edition.dateFin, 'yyyy-MM-dd') : ''}"
+                        th:attr="data-debut=${edition.dateDebut != null ? #temporals.format(edition.dateDebut, 'yyyy-MM-dd') : ''},
+                                 data-fin=${edition.dateFin != null ? #temporals.format(edition.dateFin, 'yyyy-MM-dd') : ''}"
                         th:selected="${concert.edition != null and concert.edition.id == edition.id}">
                 </option>
               </select>
@@ -64,17 +64,18 @@
           </div>
 
           <div class="row mb-3">
-            <div class="col-12">
+            <div class="col-12 d-flex align-items-center flex-wrap gap-2">
               <small style="color:var(--hm-text-muted);">
                 Calcul automatique : la balance dure <strong th:text="${tempsBalance}">45</strong> min
                 et se termine au début du concert. Vous pouvez modifier les horaires manuellement.
               </small>
-              <button type="button" id="btn-recalcul" class="hm-btn-primary ms-2"
-                      style="border:none; padding:4px 10px;">
-                <span>↺</span><span>Recalculer</span>
+              <button type="button" id="btn-recalcul" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-clockwise me-1"></i>Recalculer
               </button>
             </div>
           </div>
+
+          <div class="row mb-3">
             <div class="col-md-6">
               <label for="dateHeureDebut" class="form-label fw-bold">Date et heure de début</label>
               <input type="datetime-local" id="dateHeureDebut" name="dateHeureDebut"
@@ -86,7 +87,7 @@
                    th:text="${erreurs['dateHeureDebut']}"></div>
             </div>
             <div class="col-md-6">
-              <label for="dateHeureFin" class="form-label fw-bold">Date et heures de fin</label>
+              <label for="dateHeureFin" class="form-label fw-bold">Date et heure de fin</label>
               <input type="datetime-local" id="dateHeureFin" name="dateHeureFin"
                      class="form-control" th:value="${concert.dateHeureFin}"
                      th:min="${dateMin}" th:max="${dateMax}"
@@ -117,6 +118,18 @@
               <div class="invalid-feedback d-block"
                    th:if="${erreurs.containsKey('heureBalanceFin')}"
                    th:text="${erreurs['heureBalanceFin']}"></div>
+            </div>
+          </div>
+          <!-- Ticket #14 : durée du concert et créneau de balance en lecture seule,
+               calculés en JavaScript pendant la saisie (fonction majDurees) -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="dureeConcert" class="form-label fw-bold">Durée du concert</label>
+              <input type="text" id="dureeConcert" class="form-control" readonly>
+            </div>
+            <div class="col-md-6">
+              <label for="creneauBalance" class="form-label fw-bold">Créneau de balance</label>
+              <input type="text" id="creneauBalance" class="form-control" readonly>
             </div>
           </div>
           <div class="row mb-3">
@@ -168,7 +181,7 @@
                        onclick="checkOnlyOne(this)">
               </td>
               <td>
-                <img th:src="${not #strings.isEmpty(concert.groupe.urlLogo)} ? @{/groupes/uploads/{photo}(photo=${concert.groupe.urlLogo})} : @{/images/groupes/defaultGroupeAvatar.png}"
+                <img th:src="${concert.groupe.hasLogo()} ? @{/groupes/logo/{id}(id=${concert.groupe.id})} : @{/images/groupes/defaultGroupeAvatar.png}"
                      style="width: 50px; height: 50px; border-radius: 4px; object-fit: cover;">
               </td>
               <td><strong th:text="${concert.groupe.nomGroupe}"></strong> <span class="badge bg-primary text-xs ms-1">Actuel</span></td>
@@ -187,7 +200,7 @@
                        onclick="checkOnlyOne(this)">
               </td>
               <td>
-                <img th:src="${not #strings.isEmpty(g.urlLogo)} ? @{/groupes/uploads/{photo}(photo=${g.urlLogo})} : @{/images/groupes/defaultGroupeAvatar.png}"
+                <img th:src="${g.hasLogo()} ? @{/groupes/logo/{id}(id=${g.id})} : @{/images/groupes/defaultGroupeAvatar.png}"
                      style="width: 50px; height: 50px; border-radius: 4px; object-fit: cover;">
               </td>
               <td><strong th:text="${g.nomGroupe}"></strong></td>
@@ -231,9 +244,12 @@
           </nav>
         </div>
 
-        <div class="text-end mt-4 pt-3 border-top">
-          <button type="submit" class="hm-btn-primary" style="border:none;">
-            <span>💾</span><span>Enregistrer les modifications</span>
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+          <a th:href="@{/concerts/liste}" class="btn btn-outline-secondary">
+            <i class="bi bi-x-circle me-1"></i>Annuler
+          </a>
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-save me-1"></i>Enregistrer les modifications
           </button>
         </div>
 
@@ -248,7 +264,7 @@
         });
       }
 
-//script pour chercher un groupe avec son nom
+      //script pour chercher un groupe avec son nom
       function filtrerLesGroupes() {
         const saisie = document.getElementById('rechercheGroupe').value.toLowerCase();
         const lignes = document.querySelectorAll('#panel-groupes .hm-table tbody tr');
@@ -297,6 +313,7 @@
           });
         }
         lierFinAuDebut();
+        majDurees(); // Ticket #14 : recalcul si les dates ont été corrigées par le changement d'édition
       }
 
       // Un champ « fin » ne peut pas proposer de date antérieure à son champ « début »,
@@ -305,6 +322,19 @@
         lier('dateHeureDebut', 'dateHeureFin');
         lier('heureBalanceDebut', 'heureBalanceFin');
         lierBalanceAuConcert();
+      }
+
+      // Ticket #14 : fonction manquante (appelée plus haut mais jamais définie,
+      // ce qui provoquait « lier is not defined » et bloquait le script au chargement).
+      // Le champ « fin » ne peut pas descendre sous la valeur du champ « début ».
+      function lier(idDebut, idFin) {
+        const debut = document.getElementById(idDebut);
+        const fin = document.getElementById(idFin);
+        if (debut.value) {
+          fin.min = debut.value;
+        } else if (debut.min) {
+          fin.min = debut.min;
+        }
       }
 
       function lierBalanceAuConcert() {
@@ -338,12 +368,8 @@
         }
       });
 
-      document.addEventListener('DOMContentLoaded', function () { majBornesDates(false); });
-      // Temps de balance (en minutes), fourni par le serveur via le paramètre en base
       const TEMPS_BALANCE = /*[[${tempsBalance}]]*/ 45;
 
-      // Convertit une Date en texte "yyyy-MM-ddTHH:mm" attendu par <input type="datetime-local">
-      // (on n'utilise pas toISOString() car il convertit en UTC et décalerait l'heure)
       function versChampDateTime(d) {
         const p = n => String(n).padStart(2, '0');
         return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
@@ -352,32 +378,57 @@
 
       function recalculerBalance() {
         const champDebut = document.getElementById('dateHeureDebut');
-        if (!champDebut.value) return;                 // pas de début saisi : rien à calculer
+        if (!champDebut.value) return;
 
         const debut = new Date(champDebut.value);
         if (isNaN(debut.getTime())) return;
 
-        const balanceFin = debut;                                           // la balance finit quand le concert commence
-        const balanceDebut = new Date(debut.getTime() - TEMPS_BALANCE * 60000); // 60000 ms = 1 minute
+        const balanceFin = debut;
+        const balanceDebut = new Date(debut.getTime() - TEMPS_BALANCE * 60000);
 
         document.getElementById('heureBalanceDebut').value = versChampDateTime(balanceDebut);
         document.getElementById('heureBalanceFin').value = versChampDateTime(balanceFin);
+        majDurees();
       }
 
-      // Recalcul à chaque modification de l'heure de début
-      document.getElementById('dateHeureDebut').addEventListener('input', recalculerBalance);
+      function calculerDuree(idDebut, idFin) {
+        const debut = document.getElementById(idDebut).value;
+        const fin = document.getElementById(idFin).value;
+        if (!debut || !fin) {
+          return '';
+        }
+        const minutes = (new Date(fin) - new Date(debut)) / 60000;
+        if (minutes <= 0) {
+          return 'Fin avant le début';
+        }
+        const h = Math.floor(minutes / 60);
+        const m = minutes % 60;
+        return h + ' h ' + String(m).padStart(2, '0');
+      }
 
-      // Bouton pour revenir à la règle par défaut après un ajustement manuel
+      function majDurees() {
+        document.getElementById('dureeConcert').value = calculerDuree('dateHeureDebut', 'dateHeureFin');
+
+        const debutBalance = document.getElementById('heureBalanceDebut').value;
+        const finBalance = document.getElementById('heureBalanceFin').value;
+        let creneau = '';
+        if (debutBalance && finBalance) {
+          creneau = debutBalance.substring(11) + ' → ' + finBalance.substring(11)
+                  + ' (' + calculerDuree('heureBalanceDebut', 'heureBalanceFin') + ')';
+        }
+        document.getElementById('creneauBalance').value = creneau;
+      }
+
+      document.getElementById('dateHeureDebut').addEventListener('input', recalculerBalance);
       document.getElementById('btn-recalcul').addEventListener('click', recalculerBalance);
 
-      // Cohérence avant l'envoi : balance début <= balance fin
-      document.querySelector('form').addEventListener('submit', function (e) {
-        const bd = document.getElementById('heureBalanceDebut').value;
-        const bf = document.getElementById('heureBalanceFin').value;
-        if (bd && bf && bd > bf) {
-          e.preventDefault();
-          alert("La balance doit commencer avant sa fin..");
-        }
+      CHAMPS_DATES.forEach(function (id) {
+        document.getElementById(id).addEventListener('input', majDurees);
+      });
+
+      document.addEventListener('DOMContentLoaded', function () {
+        majBornesDates(false);
+        majDurees();
       });
     </script>
 

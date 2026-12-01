@@ -1,29 +1,24 @@
 package com.hellmetz.festival.controller;
 
+import com.hellmetz.festival.model.Artiste;
 import com.hellmetz.festival.model.Concert;
 import com.hellmetz.festival.model.Groupe;
 import com.hellmetz.festival.model.Style;
 import com.hellmetz.festival.repository.StyleRepository;
-import com.hellmetz.festival.service.ConcertService;
-import com.hellmetz.festival.service.GroupeService;
-import com.hellmetz.festival.service.ArtisteService;
-import com.hellmetz.festival.service.StyleService;
+import com.hellmetz.festival.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.List;
 
@@ -41,8 +36,6 @@ public class GroupeController {
     private StyleService styleService;
     @Autowired
     private StyleRepository styleRepository;
-
-    private static final String UPLOAD_DIR = System.getProperty("user.home") + "/Desktop/StageHellMetz/uploads/groupes/";
 
     @GetMapping("/liste")
     public String listGroupes(
@@ -76,9 +69,13 @@ public class GroupeController {
     public String edit(@RequestParam(required = false) Long id,
                        @RequestParam(defaultValue = "0") int concertPage,
                        @RequestParam(defaultValue = "10") String concertTaille,
+                       @RequestParam(defaultValue = "0") int artistePage,
+                       @RequestParam(defaultValue = "10") String artisteTaille,
                        Model model) {
 
         boolean tout = "tout".equalsIgnoreCase(concertTaille);
+        boolean toutArtistes = "tout".equalsIgnoreCase(artisteTaille);
+
 
         List<Style> tousLesStyles = styleService.findAll();
         model.addAttribute("tousLesStyles", tousLesStyles);
@@ -87,7 +84,13 @@ public class GroupeController {
             Groupe groupe = groupeService.findByIdWithStyles(id);
             model.addAttribute("groupe", groupe);
             model.addAttribute("pageTitle", "Modifier le groupe");
-            model.addAttribute("artistes", artisteService.findByGroupeId(id));
+
+            Page<Artiste> pageArtistes = toutArtistes
+                    ? artisteService.findDisponiblesOuGroupeTout(id)
+                    : artisteService.findDisponiblesOuGroupe(id, artistePage, parseTaille(artisteTaille));
+            model.addAttribute("artistes", pageArtistes.getContent());
+            model.addAttribute("pageArtistes", pageArtistes);
+            model.addAttribute("artisteTaille", artisteTaille);
 
             Page<Concert> pageConcerts = tout
                     ? concertService.findDisponiblesOuAnnulesOuGroupeTout(id)
@@ -100,7 +103,14 @@ public class GroupeController {
         } else {
             model.addAttribute("groupe", new Groupe());
             model.addAttribute("pageTitle", "Nouveau groupe");
-            model.addAttribute("artistes", java.util.Collections.emptyList());
+
+            Page<Artiste> pageArtistes = toutArtistes
+                    ? artisteService.findDisponiblesTout()
+                    : artisteService.findDisponibles(artistePage, parseTaille(artisteTaille));
+
+            model.addAttribute("artistes", pageArtistes.getContent());
+            model.addAttribute("pageArtistes", pageArtistes);
+            model.addAttribute("artisteTaille", artisteTaille);
 
             Page<Concert> pageConcerts = tout
                     ? concertService.findDisponiblesOuAnnulesTout()
@@ -156,78 +166,137 @@ public class GroupeController {
         return "redirect:/groupes/ajouter?id=" + groupeId + "&tab=concerts";
     }
 
+    @PostMapping("/{groupeId}/artistes")
+    public String saveArtistes(@PathVariable Long groupeId,
+                               @RequestParam(required = false) List<Long> artisteIds,
+                               @RequestParam(required = false) List<Long> visibleArtisteIds) {
 
+        if (artisteIds == null) {
+            artisteIds = java.util.Collections.emptyList();
+        }
 
+        if (visibleArtisteIds != null) {
+            Groupe groupe = groupeService.findById(groupeId);
 
+            for (Long idArtiste : visibleArtisteIds) {
+                Artiste artiste = artisteService.findById(idArtiste);
+                if (artiste == null) continue;
+
+                if (artisteIds.contains(idArtiste)) {
+                    // Case cochée : on rattache l'artiste au groupe
+                    artiste.setGroupe(groupe);
+                } else if (artiste.getGroupe() != null && artiste.getGroupe().getId().equals(groupeId)) {
+                    // Case décochée : on libère l'artiste (groupe_id = NULL)
+                    artiste.setGroupe(null);
+                }
+
+                artisteService.save(artiste);
+            }
+        }
+
+        return "redirect:/groupes/ajouter?id=" + groupeId + "&tab=artistes";
+    }
 
     @PostMapping("/edit")
     public String save(@ModelAttribute Groupe groupe,
+                       @RequestParam(value = "groupePhoto", required = false) MultipartFile file,
+                       @RequestParam(value = "supprimerPhoto", defaultValue = "false") boolean supprimerPhoto,
                        @RequestParam(value = "stylesId", required = false) List<Long> stylesId,
-                       @RequestParam(required = false) MultipartFile urlLogoGroupe,
-                       @RequestParam(required = false) String supprimerPhoto) {
+                       RedirectAttributes redirectAttributes) {
 
-        if ("true".equals(supprimerPhoto)) {
-            groupe.setUrlLogo(null);
-        }
+        try {
+            Groupe cible;
+            if (groupe.getId() != null) {
+                cible = groupeService.findById(groupe.getId());
+                cible.setNomGroupe(groupe.getNomGroupe());
+                cible.setDescription(groupe.getDescription());
+                cible.setActif(groupe.getActif());
+                cible.setAnneeCreation(groupe.getAnneeCreation());
+                cible.setVilleOrigine(groupe.getVilleOrigine());
+                cible.setPaysOrigine(groupe.getPaysOrigine());
+                cible.setSiteWeb(groupe.getSiteWeb());
+                cible.setUrlFacebook(groupe.getUrlFacebook());
+                cible.setUrlInstagram(groupe.getUrlInstagram());
+                cible.setUrlYoutube(groupe.getUrlYoutube());
+                cible.setUrlSpotify(groupe.getUrlSpotify());
+                cible.setEmailContact(groupe.getEmailContact());
+                cible.setTelephoneContact(groupe.getTelephoneContact());
+                cible.setUrlFicheTechnique(groupe.getUrlFicheTechnique());
+            } else {
+                cible = groupe;
+            }
 
-        if (urlLogoGroupe != null && !urlLogoGroupe.isEmpty()) {
-            try {
-                Path uploadPath = Paths.get(UPLOAD_DIR);
-                if (!Files.exists(uploadPath)) {
-                    Files.createDirectories(uploadPath);
+            if (supprimerPhoto) {
+                groupeService.supprimerLogo(cible);
+            } else {
+                groupeService.enregistrerLogo(cible, file);
+            }
+
+            if (cible.getStylesDuGroupe() != null) {
+                cible.getStylesDuGroupe().clear();
+            } else {
+                cible.setStylesDuGroupe(new HashSet<>());
+            }
+
+            if (stylesId != null) {
+                for (Long idStyle : stylesId) {
+                    Style style = styleRepository.findById(idStyle)
+                            .orElseThrow(() -> new IllegalArgumentException("Style introuvable : " + idStyle));
+                    cible.addStyles(style);
                 }
-
-                String fileName = urlLogoGroupe.getOriginalFilename();
-                Path targetLocation = uploadPath.resolve(fileName);
-                Files.copy(urlLogoGroupe.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
-                groupe.setUrlLogo(fileName);
-
-            } catch (IOException e) {
-                e.printStackTrace();
-                return "groupe/edit";
             }
+
+            groupeService.save(cible);
+            return "redirect:/groupes/liste";
+
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("erreur", e.getMessage());
+            return "redirect:/groupes/ajouter" + (groupe.getId() != null ? "?id=" + groupe.getId() : "");
         }
+    }
 
-        // 1. On nettoie proprement les anciens styles associés en mémoire
-        if (groupe.getStylesDuGroupe() != null) {
-            groupe.getStylesDuGroupe().clear();
-        } else {
-            groupe.setStylesDuGroupe(new HashSet<>());
+    @GetMapping("/logo/{id}")
+    public ResponseEntity<Resource> voirLogo(@PathVariable Long id) {
+        try {
+            return repondreLogo(groupeService.findById(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
         }
-
-        // 2. On va chercher et on ajoute les nouveaux styles cochés
-        if (stylesId != null) {
-            for (Long idStyle : stylesId) {
-                Style style = styleRepository.findById(idStyle)
-                        .orElseThrow(() -> new IllegalArgumentException("Style introuvable : " + idStyle));
-
-                groupe.addStyles(style);
-            }
-        }
-
-        groupeService.save(groupe);
-
-        return "redirect:/groupes/liste";
     }
 
     @GetMapping("/uploads/{nomFichier:.+}")
-    public ResponseEntity<Resource> voirPhoto(@PathVariable String nomFichier) throws IOException {
-        Path cheminFichier = Paths.get(UPLOAD_DIR).resolve(nomFichier).normalize();
-        Resource resource = new UrlResource(cheminFichier.toUri());
+    public ResponseEntity<Resource> voirLogoParNom(@PathVariable String nomFichier) {
+        Groupe groupe = groupeService.findAll().stream()
+                .filter(g -> nomFichier.equals(g.getUrlLogo()))
+                .findFirst()
+                .orElse(null);
+        return repondreLogo(groupe);
+    }
 
-        if (!resource.exists() || !resource.isReadable()) {
+    private ResponseEntity<Resource> repondreLogo(Groupe groupe) {
+        if (groupe == null || !groupe.hasLogo()) {
             return ResponseEntity.notFound().build();
         }
-
+        String contentType = groupe.getLogoContentType();
+        if (contentType == null || contentType.isBlank()) {
+            contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        }
+        String fileName = groupe.getUrlLogo() != null ? groupe.getUrlLogo() : "logo";
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_TYPE, "image/jpeg")
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + nomFichier + "\"")
-                .body(resource);
+                .header(HttpHeaders.CONTENT_TYPE, contentType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                .contentLength(groupe.getContenuLogo().length)
+                .body(new ByteArrayResource(groupe.getContenuLogo()));
     }
 
     @GetMapping("/delete/{id}")
-    public String delete(@PathVariable Long id) {
-        groupeService.deleteById(id);
+    public String delete(@PathVariable Long id, RedirectAttributes flash) {
+        try {
+            groupeService.deleteById(id);
+            flash.addFlashAttribute("message", "Groupe supprimé.");
+        } catch (RuntimeException e) {
+            flash.addFlashAttribute("erreur", "Groupe introuvable.");
+        }
         return "redirect:/groupes/liste";
     }
 }

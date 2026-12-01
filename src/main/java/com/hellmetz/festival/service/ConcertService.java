@@ -3,7 +3,7 @@ package com.hellmetz.festival.service;
 import com.hellmetz.festival.model.Concert;
 import com.hellmetz.festival.model.Edition;
 import com.hellmetz.festival.model.Groupe;
-import com.hellmetz.festival.model.Parametre;
+import com.hellmetz.festival.parametre.CodesParametres;
 import com.hellmetz.festival.repository.ConcertRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,7 +17,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -120,6 +119,38 @@ public class ConcertService {
         concertRepository.save(concert);
     }
 
+    // Ticket #14 : nouvelle méthode. La logique de statut était avant dans
+    // ConcertController.save(), elle est déplacée ici car c'est une règle métier.
+    /**
+     * Enregistre un concert depuis le formulaire et calcule son statut :
+     *  - un groupe est choisi -> « Programmé »
+     *  - plus de groupe alors qu'il en avait un -> « Annulé »
+     *  - jamais eu de groupe -> « Non programmé »
+     */
+    public void enregistrer(Concert concert, Groupe groupe) {
+        // Ticket #14 : on regarde si le concert avait déjà un groupe avant la modification
+        boolean avaitUnGroupe = false;
+        if (concert.getId() != null) {
+            Concert existant = findById(concert.getId());
+            avaitUnGroupe = existant.getGroupe() != null;
+        }
+
+        // Ticket #14 : on associe le groupe choisi (ou null si aucun groupe coché)
+        concert.setGroupe(groupe);
+
+        // Ticket #14 : calcul du statut selon le groupe
+        if (groupe != null) {
+            concert.setStatut("Programmé");
+        } else if (avaitUnGroupe) {
+            concert.setStatut("Annulé");
+        } else {
+            concert.setStatut("Non programmé");
+        }
+
+        // Ticket #14 : enregistrement en base
+        concertRepository.save(concert);
+    }
+
     public void deleteById(Long id) {
         concertRepository.deleteById(id);
     }
@@ -140,12 +171,12 @@ public class ConcertService {
         LocalDate fin = null;
 
         if (edition != null) {
-            debut = toLocalDate(edition.getDateDebut());
-            fin = toLocalDate(edition.getDateFin());
+            debut = edition.getDateDebut();
+            fin = edition.getDateFin();
         }
         if (debut == null || fin == null) {
-            debut = lireDateParametre("festival.date_debut");
-            fin = lireDateParametre("festival.date_fin");
+            debut = parametreService.getDate(CodesParametres.FESTIVAL_DATE_DEBUT, null);
+            fin = parametreService.getDate(CodesParametres.FESTIVAL_DATE_FIN, null);
         }
         if (debut == null || fin == null) {
             return Optional.empty();
@@ -212,18 +243,6 @@ public class ConcertService {
                                String libelleDebut, LocalDateTime debut, LocalDateTime fin) {
         if (debut != null && fin != null && !fin.isAfter(debut)) {
             erreurs.putIfAbsent(champFin, libelleFin + " doit être postérieure à " + libelleDebut + ".");
-        }
-    }
-
-    private LocalDate lireDateParametre(String code) {
-        Parametre p = parametreService.findByCode(code);
-        if (p == null || p.getValeurParametre() == null || p.getValeurParametre().isBlank()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(p.getValeurParametre().trim());
-        } catch (DateTimeParseException e) {
-            return null;
         }
     }
 

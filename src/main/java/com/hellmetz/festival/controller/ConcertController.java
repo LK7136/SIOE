@@ -3,10 +3,12 @@ package com.hellmetz.festival.controller;
 import com.hellmetz.festival.model.Concert;
 import com.hellmetz.festival.model.Edition;
 import com.hellmetz.festival.model.Groupe;
+import com.hellmetz.festival.parametre.CodesParametres;
 import com.hellmetz.festival.service.ConcertService;
 import com.hellmetz.festival.service.ConcertService.FenetreFestival;
 import com.hellmetz.festival.service.EditionService;
 import com.hellmetz.festival.service.GroupeService;
+import com.hellmetz.festival.service.ParametreService;
 import com.hellmetz.festival.service.SceneService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -31,6 +34,8 @@ public class ConcertController {
     private EditionService editionService;
     @Autowired
     private GroupeService groupeService;
+    @Autowired
+    private ParametreService parametreService;
 
     @GetMapping("/liste")
     public String listConcerts(
@@ -90,7 +95,8 @@ public class ConcertController {
     public String save(@ModelAttribute Concert concert,
                        BindingResult binding,
                        @RequestParam(value = "groupeId", required = false) Long groupeId,
-                       Model model) {
+                       Model model,
+                       RedirectAttributes flash) { // Ticket #14 : pour le message flash
 
         // 1. Validation (avant toute écriture)
         Map<String, String> erreurs = new LinkedHashMap<>();
@@ -109,34 +115,22 @@ public class ConcertController {
             return "concert/edit";
         }
 
-        // 2. Enregistrement (logique existante inchangée)
-        boolean avaitUnGroupe = false;
-        if (concert.getId() != null) {
-            Concert existant = concertService.findById(concert.getId());
-            avaitUnGroupe = existant.getGroupe() != null;
-        }
-
+        // 2. Enregistrement
+        // Ticket #14 : le statut est maintenant calculé dans ConcertService
+        Groupe groupe = null;
         if (groupeId != null) {
-            Groupe groupe = groupeService.findById(groupeId);
-            concert.setGroupe(groupe);
-            concert.setStatut("Programmé");
-        } else {
-            concert.setGroupe(null);
-
-            if (avaitUnGroupe) {
-                concert.setStatut("Annulé");
-            } else {
-                concert.setStatut("Non programmé");
-            }
+            groupe = groupeService.findById(groupeId);
         }
+        concertService.enregistrer(concert, groupe);
 
-        concertService.save(concert);
+        flash.addFlashAttribute("message", "Concert enregistré."); // Ticket #14 : message flash
         return "redirect:/concerts/liste";
     }
 
     @GetMapping("/delete/{id}")
-    public String delete(@PathVariable Long id) {
+    public String delete(@PathVariable Long id, RedirectAttributes flash) {
         concertService.deleteById(id);
+        flash.addFlashAttribute("message", "Concert supprimé."); // Ticket #14 : message flash
         return "redirect:/concerts/liste";
     }
 
@@ -170,5 +164,10 @@ public class ConcertController {
         Optional<FenetreFestival> parDefaut = concertService.getFenetre(null);
         model.addAttribute("defautMin", parDefaut.map(FenetreFestival::debutHtml).orElse(""));
         model.addAttribute("defautMax", parDefaut.map(FenetreFestival::finHtml).orElse(""));
+
+        model.addAttribute("tempsBalance",
+                parametreService.getInt(CodesParametres.PROGRAMMATION_TEMPS_BALANCE, 45));
+        model.addAttribute("tempsEntreConcerts",
+                parametreService.getInt(CodesParametres.PROGRAMMATION_TEMPS_ENTRE_CONCERTS, 30));
     }
 }

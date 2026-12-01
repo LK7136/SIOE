@@ -10,9 +10,13 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -66,12 +70,68 @@ public class UtilisateurDetailService implements UserDetailsService {
         utilisateurRepository.save(utilisateur);
     }
 
+
+    /** Modifie un utilisateur existant si mot de passe vide aloors on garde l'ancien */
+    public void modifierUtilisateur(Utilisateur utilisateur) {
+        Utilisateur existing = utilisateurRepository.findById(utilisateur.getId()).orElse(null);
+        if (existing == null) {
+            return;
+        }
+
+        existing.setNom(utilisateur.getNom());
+        existing.setPrenom(utilisateur.getPrenom());
+        existing.setEmail(utilisateur.getEmail());
+        existing.setIdentifiant(utilisateur.getIdentifiant());
+        existing.setActif(utilisateur.getActif());
+
+        existing.getRoles().clear();
+        if (utilisateur.getRoles() != null) {
+            existing.getRoles().addAll(utilisateur.getRoles());
+        }
+
+        // mot de passe  seulement s'il a ete saisi et toujours encode
+        if (utilisateur.getMotDePasse() != null && !utilisateur.getMotDePasse().isBlank()) {
+            existing.setMotDePasse(passwordEncoder.encode(utilisateur.getMotDePasse()));
+        }
+
+        // dateCreation n'est pas recopiee  elle n'est jamais ecrasee
+        utilisateurRepository.save(existing);
+    }
+
     public void save(Utilisateur utilisateur) {
         utilisateurRepository.save(utilisateur);
     }
 
     public void deleteById(Long id) {
         utilisateurRepository.deleteById(id);
+    }
+
+    public void enregistrerPhoto(Utilisateur utilisateur, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return;
+        }
+        try {
+            String original = file.getOriginalFilename();
+            String extension = ".png";
+            if (original != null && original.contains(".")) {
+                extension = original.substring(original.lastIndexOf('.')).toLowerCase(Locale.ROOT);
+            }
+            utilisateur.setUrlPhoto("user_" + UUID.randomUUID().toString().substring(0, 8) + extension);
+            String contentType = file.getContentType();
+            if (contentType == null || contentType.isBlank()) {
+                contentType = "image/png";
+            }
+            utilisateur.setPhotoContentType(contentType);
+            utilisateur.setContenuPhoto(file.getBytes());
+        } catch (IOException e) {
+            throw new RuntimeException("Erreur lors de l'enregistrement de la photo", e);
+        }
+    }
+
+    public void supprimerPhoto(Utilisateur utilisateur) {
+        utilisateur.setUrlPhoto(null);
+        utilisateur.setPhotoContentType(null);
+        utilisateur.setContenuPhoto(null);
     }
 
     @Transactional(readOnly = true)

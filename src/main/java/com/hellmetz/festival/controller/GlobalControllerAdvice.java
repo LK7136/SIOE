@@ -1,6 +1,7 @@
 package com.hellmetz.festival.controller;
 
 import com.hellmetz.festival.model.Utilisateur;
+import com.hellmetz.festival.parametre.CodesParametres;
 import com.hellmetz.festival.security.UtilisateurDetails;
 import com.hellmetz.festival.service.ParametreService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,15 +11,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-import com.hellmetz.festival.model.Parametre;
-
-/**
- * Rend la variable {@code utilisateurConnecte} (entite metier Utilisateur)
- * disponible automatiquement dans tous les templates Thymeleaf.
- * Aucune requete BDD : l'utilisateur vit deja en session via Spring Security.
- */
 @ControllerAdvice
 public class GlobalControllerAdvice {
+
+    private static final String DEFAULT_APP_NOM = "SIOE";
+    private static final String DEFAULT_THEME = "Sombre";
 
     @Autowired
     private ParametreService parametreService;
@@ -36,19 +33,10 @@ public class GlobalControllerAdvice {
     }
 
     @ModelAttribute
-    public void ajouterTheme(Model model) {
-        model.addAttribute("theme",
-                parametreService.findByCode("affichage.theme").getValeurParametre()
-        );
+    public void ajouterParametresGlobaux(Model model) {
+        model.addAttribute("theme", parametreService.getString(CodesParametres.AFFICHAGE_THEME, DEFAULT_THEME));
+        model.addAttribute("appNom", parametreService.getString(CodesParametres.APP_NOM, DEFAULT_APP_NOM));
+        model.addAttribute("appLogo", parametreService.getLogoUrl());
+        model.addAttribute("hasCustomLogo", parametreService.hasCustomLogo());
     }
-
-    @ModelAttribute
-    public void ajouterNomApplication(Model model) {
-        Parametre p = parametreService.findByCode("app.nom");
-        String nom = (p != null && p.getValeurParametre() != null && !p.getValeurParametre().isBlank())
-                ? p.getValeurParametre()
-                : "Backoffice";
-        model.addAttribute("appNom", nom);
-    }
-
 }
