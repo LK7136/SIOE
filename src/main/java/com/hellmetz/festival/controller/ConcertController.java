@@ -101,6 +101,7 @@ public class ConcertController {
                         ? "Format de date invalide pour le champ « " + e.getField() + " »."
                         : "Valeur invalide pour le champ « " + e.getField() + " »."));
         concertService.validerDates(concert).forEach(erreurs::putIfAbsent);
+        concertService.validerChevauchement(concert).forEach(erreurs::putIfAbsent);
 
         if (!erreurs.isEmpty()) {
             // On conserve le groupe coché pour ré-afficher le formulaire tel quel
