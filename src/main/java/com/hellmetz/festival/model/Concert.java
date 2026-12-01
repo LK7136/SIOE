@@ -37,6 +37,7 @@ public class Concert {
 
 
 
+    @NotNull(message = "Une scène est obligatoire")
     @ManyToOne
     @JoinColumn(name = "id_scene")
     private Scene scene;

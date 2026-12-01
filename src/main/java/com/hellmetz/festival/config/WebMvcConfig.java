@@ -13,6 +13,9 @@ import org.springframework.lang.NonNull;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 /**
  * Convertit les identifiants (String issus des <select>) en entites JPA,
  * pour que le binding des formulaires sur les champs @ManyToOne fonctionne
@@ -21,24 +24,38 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
+    private final StorageProperties storageProperties;
     private final StyleService styleService;
     private final SceneService sceneService;
     private final EditionService editionService;
 
-    public WebMvcConfig(StyleService styleService,
+    public WebMvcConfig(StorageProperties storageProperties,
+                        StyleService styleService,
                         SceneService sceneService,
                         EditionService editionService) {
+        this.storageProperties = storageProperties;
         this.styleService = styleService;
         this.sceneService = sceneService;
         this.editionService = editionService;
     }
+
 
     @Override
     public void addResourceHandlers(@NonNull ResourceHandlerRegistry registry) {
         // Logo de base livré dans classpath:/assets/
         registry.addResourceHandler("/assets/**")
                 .addResourceLocations("classpath:/assets/");
+
+        //chemin du dossier d'upload
+        Path rootUploadDir = Paths.get(storageProperties.getLocation()).toAbsolutePath().normalize();
+
+        // expose tout le dossier uploads/
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations(rootUploadDir.toUri().toString() + "/");
     }
+
+
+
 
     @Override
     public void addFormatters(@NonNull FormatterRegistry registry) {
@@ -53,7 +70,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
             @Override
             public Scene convert(@NonNull String id) {
                 if (id.isBlank()) return null;
-                return sceneService.findById(Long.valueOf(id));
+                try {
+                    return sceneService.findById(Long.valueOf(id));
+                } catch (RuntimeException e) {
+                    // Id invalide ou scène introuvable : traité comme « aucune scène »
+                    // -> ConcertService.validerScene renvoie « Une scène est obligatoire. »
+                    return null;
+                }
             }
         });
         registry.addConverter(new Converter<String, Edition>() {

@@ -3,7 +3,7 @@ package com.hellmetz.festival.service;
 import com.hellmetz.festival.model.Concert;
 import com.hellmetz.festival.model.Edition;
 import com.hellmetz.festival.model.Groupe;
-import com.hellmetz.festival.model.Parametre;
+import com.hellmetz.festival.parametre.CodesParametres;
 import com.hellmetz.festival.repository.ConcertRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,7 +17,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -120,6 +119,43 @@ public class ConcertService {
         concertRepository.save(concert);
     }
 
+    // Ticket #14 : nouvelle méthode. La logique de statut était avant dans
+    // ConcertController.save(), elle est déplacée ici car c'est une règle métier.
+    /**
+     * Enregistre un concert depuis le formulaire et calcule son statut :
+     *  - un groupe est choisi -> « Programmé »
+     *  - plus de groupe alors qu'il en avait un -> « Annulé »
+     *  - jamais eu de groupe -> « Non programmé »
+     */
+    public void enregistrer(Concert concert, Groupe groupe) {
+        // Garde-fou métier : un concert sans scène ne doit jamais être persisté
+        if (concert.getScene() == null) {
+            throw new IllegalArgumentException("Une scène est obligatoire.");
+        }
+
+        // Ticket #14 : on regarde si le concert avait déjà un groupe avant la modification
+        boolean avaitUnGroupe = false;
+        if (concert.getId() != null) {
+            Concert existant = findById(concert.getId());
+            avaitUnGroupe = existant.getGroupe() != null;
+        }
+
+        // Ticket #14 : on associe le groupe choisi (ou null si aucun groupe coché)
+        concert.setGroupe(groupe);
+
+        // Ticket #14 : calcul du statut selon le groupe
+        if (groupe != null) {
+            concert.setStatut("Programmé");
+        } else if (avaitUnGroupe) {
+            concert.setStatut("Annulé");
+        } else {
+            concert.setStatut("Non programmé");
+        }
+
+        // Ticket #14 : enregistrement en base
+        concertRepository.save(concert);
+    }
+
     public void deleteById(Long id) {
         concertRepository.deleteById(id);
     }
@@ -140,17 +176,29 @@ public class ConcertService {
         LocalDate fin = null;
 
         if (edition != null) {
-            debut = toLocalDate(edition.getDateDebut());
-            fin = toLocalDate(edition.getDateFin());
+            debut = edition.getDateDebut();
+            fin = edition.getDateFin();
         }
         if (debut == null || fin == null) {
-            debut = lireDateParametre("festival.date_debut");
-            fin = lireDateParametre("festival.date_fin");
+            debut = parametreService.getDate(CodesParametres.FESTIVAL_DATE_DEBUT, null);
+            fin = parametreService.getDate(CodesParametres.FESTIVAL_DATE_FIN, null);
         }
         if (debut == null || fin == null) {
             return Optional.empty();
         }
         return Optional.of(new FenetreFestival(debut.atStartOfDay(), fin.atTime(23, 59)));
+    }
+
+    /**
+     * Valide la présence de la scène (obligatoire pour le planning et l'occupation des scènes).
+     * @return map champ -> message d'erreur (vide si tout est valide)
+     */
+    public Map<String, String> validerScene(Concert concert) {
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        if (concert.getScene() == null) {
+            erreurs.put("scene", "Une scène est obligatoire.");
+        }
+        return erreurs;
     }
 
     /**
@@ -215,22 +263,51 @@ public class ConcertService {
         }
     }
 
-    private LocalDate lireDateParametre(String code) {
-        Parametre p = parametreService.findByCode(code);
-        if (p == null || p.getValeurParametre() == null || p.getValeurParametre().isBlank()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(p.getValeurParametre().trim());
-        } catch (DateTimeParseException e) {
-            return null;
-        }
-    }
-
     private static LocalDate toLocalDate(Date d) {
         if (d == null) return null;
         // java.sql.Date.toInstant() lève une exception : cas à traiter à part
         if (d instanceof java.sql.Date sd) return sd.toLocalDate();
         return d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, String> validerChevauchement(Concert concert) {
+        Map<String, String> erreurs = new LinkedHashMap<>();
+
+        if (concert.getScene() == null || concert.getScene().getId() == null
+                || concert.getDateHeureDebut() == null || concert.getDateHeureFin() == null) {
+            return erreurs;
+        }
+
+        int marge = Math.max(0, parametreService.getInt(CodesParametres.PROGRAMMATION_TEMPS_ENTRE_CONCERTS, 0));
+        LocalDateTime debut = debutOccupation(concert).minusMinutes(marge);
+        LocalDateTime fin = concert.getDateHeureFin().plusMinutes(marge);
+        Long idExclu = concert.getId() != null ? concert.getId() : -1L;
+
+        List<Concert> conflits = concertRepository.findChevauchements(
+                concert.getScene().getId(), idExclu, debut, fin);
+
+        if (!conflits.isEmpty()) {
+            String message = "Conflit sur la scène « " + concert.getScene().getNom() + " » : "
+                    + decrire(conflits.get(0));
+            if (marge > 0) {
+                message += " (prévoir une marge de " + marge + " min entre deux concerts)";
+            }
+            erreurs.put("scene", message + ".");
+        }
+        return erreurs;
+    }
+
+    private LocalDateTime debutOccupation(Concert concert) {
+        LocalDateTime balance = concert.getHeureBalanceDebut();
+        LocalDateTime debut = concert.getDateHeureDebut();
+        return (balance != null && balance.isBefore(debut)) ? balance : debut;
+    }
+
+    private String decrire(Concert c) {
+        String groupe = c.getGroupe() != null ? c.getGroupe().getNomGroupe() : "aucun groupe";
+        return "le concert du groupe " + groupe + ", du "
+                + c.getDateHeureDebut().format(FMT_AFFICHAGE) + " au "
+                + c.getDateHeureFin().format(FMT_AFFICHAGE);
     }
 }

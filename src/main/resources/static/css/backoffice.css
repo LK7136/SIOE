@@ -65,19 +65,57 @@ a:hover {
    Sidebar (Menu latéral gauche)
    ================================ */
 
+
+/* ================================
+   Sidebar FIXE (Menu latéral gauche)
+   ================================ */
+
 .backoffice-sidebar.hm-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1000;
+
     width: var(--sidebar-width);
     min-width: var(--sidebar-width);
-    background: radial-gradient(circle at top left, #020617 0, #020617 30%, #020819 60%, #020617 100%);
+
+    background: radial-gradient(
+            circle at top left,
+            #020617 0,
+            #020617 30%,
+            #020819 60%,
+            #020617 100%
+    );
+
     border-right: 1px solid var(--hm-border);
+
     display: flex;
     flex-direction: column;
+
     padding: 1.5rem 1rem;
+
     box-shadow: 18px 0 40px rgba(0, 0, 0, 0.7);
-    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+
+    transition:
+            width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            padding 0.3s ease;
+
     overflow-x: hidden;
+    overflow-y: auto;
+
     white-space: nowrap;
 }
+
+/* Sidebar repliée */
+.backoffice-sidebar.hm-sidebar.collapsed {
+    width: var(--sidebar-collapsed-width) !important;
+    min-width: var(--sidebar-collapsed-width) !important;
+    padding: 1.5rem 0;
+}
+
 
 /* ÉTAT REPLIÉ : La barre complète passe à 75px, fond compris */
 .backoffice-sidebar.hm-sidebar.collapsed {
@@ -207,21 +245,31 @@ a:hover {
     color: var(--hm-text);
 }
 
+
 /* ================================
    Zone principale (Main Content)
    ================================ */
 
 .backoffice-main.main-content {
-    flex: 1;
+    flex: 1 1 auto;
     width: calc(100% - var(--sidebar-width));
+    margin-left: var(--sidebar-width);
+
+    min-width: 0;
+
     padding: 1.8rem 2.2rem;
-    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    transition:
+            margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Quand la barre à sa gauche est réduite, le bloc s'élargit */
+/* Sidebar repliée */
 .backoffice-sidebar.collapsed + .backoffice-main.main-content {
     width: calc(100% - var(--sidebar-collapsed-width));
+    margin-left: var(--sidebar-collapsed-width);
 }
+
 
 .backoffice-header {
     margin-bottom: 1.5rem;
@@ -398,8 +446,10 @@ erreurCnx p {
     margin: 0;
 }
 
-.grid-stack-item-content { overflow: auto; }
-.grid-stack-item-content > .hm-card { height: 100%; margin: 0; }
+/* Le scroll n'apparaît que si le contenu dépasse réellement la case du module */
+.grid-stack-item-content { overflow-x: hidden; overflow-y: auto; }
+.grid-stack-item-content > .hm-card { height: 100%; margin: 0 !important; }
+.grid-stack-item-content > .hm-card > :last-child { margin-bottom: 0; }
 
 /* ================================
    ADAPTATION AUTOMATIQUE (Responsive)
@@ -426,6 +476,7 @@ erreurCnx p {
     }
     .backoffice-main.main-content {
         width: calc(100% - var(--sidebar-collapsed-width)) !important;
+        margin-left: var(--sidebar-collapsed-width) !important;
     }
     #toggleSidebarBtn {
         display: none !important; /* Masque le bouton hamburger sur tablette/mobile */
