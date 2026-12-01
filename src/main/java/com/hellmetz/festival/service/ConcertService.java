@@ -128,6 +128,11 @@ public class ConcertService {
      *  - jamais eu de groupe -> « Non programmé »
      */
     public void enregistrer(Concert concert, Groupe groupe) {
+        // Garde-fou métier : un concert sans scène ne doit jamais être persisté
+        if (concert.getScene() == null) {
+            throw new IllegalArgumentException("Une scène est obligatoire.");
+        }
+
         // Ticket #14 : on regarde si le concert avait déjà un groupe avant la modification
         boolean avaitUnGroupe = false;
         if (concert.getId() != null) {
@@ -182,6 +187,18 @@ public class ConcertService {
             return Optional.empty();
         }
         return Optional.of(new FenetreFestival(debut.atStartOfDay(), fin.atTime(23, 59)));
+    }
+
+    /**
+     * Valide la présence de la scène (obligatoire pour le planning et l'occupation des scènes).
+     * @return map champ -> message d'erreur (vide si tout est valide)
+     */
+    public Map<String, String> validerScene(Concert concert) {
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        if (concert.getScene() == null) {
+            erreurs.put("scene", "Une scène est obligatoire.");
+        }
+        return erreurs;
     }
 
     /**

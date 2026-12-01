@@ -37,8 +37,9 @@
         <div id="panel-infos">
           <div class="row mb-3">
             <div class="col-md-6">
-              <label for="scene" class="form-label fw-bold">Nom de la scène</label>
-              <select id="scene" name="scene" class="form-control">
+              <label for="scene" class="form-label fw-bold">Nom de la scène <span class="text-danger">*</span></label>
+              <select id="scene" name="scene" class="form-control" required
+                      th:classappend="${erreurs.containsKey('scene')} ? 'is-invalid'">
                 <option value="">-- Sélectionner une scène --</option>
                 <option th:each="scene : ${scenes}"
                         th:value="${scene.id}"
@@ -46,6 +47,12 @@
                         th:selected="${concert.scene != null && concert.scene.id == scene.id}">
                 </option>
               </select>
+              <div class="invalid-feedback d-block"
+                   th:if="${erreurs.containsKey('scene')}"
+                   th:text="${erreurs['scene']}"></div>
+              <div id="scene-erreur-client" class="invalid-feedback d-block" style="display:none !important;">
+                Une scène est obligatoire : veuillez en sélectionner une.
+              </div>
             </div>
 
             <div class="col-md-6">
@@ -430,6 +437,23 @@
         majBornesDates(false);
         majDurees();
       });
+      // Message visible si aucune scène n'est sélectionnée (la bulle native peut ne pas s'afficher)
+      (function () {
+        const select = document.getElementById('scene');
+        const msg = document.getElementById('scene-erreur-client');
+        if (!select || !msg) return;
+        select.addEventListener('invalid', function () {
+          select.classList.add('is-invalid');
+          msg.style.setProperty('display', 'block', 'important');
+          msg.scrollIntoView({behavior: 'smooth', block: 'center'});
+        });
+        select.addEventListener('change', function () {
+          if (select.value) {
+            select.classList.remove('is-invalid');
+            msg.style.setProperty('display', 'none', 'important');
+          }
+        });
+      })();
     </script>
 
   </div>
