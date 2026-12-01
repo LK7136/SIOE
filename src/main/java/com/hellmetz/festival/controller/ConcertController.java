@@ -3,10 +3,12 @@ package com.hellmetz.festival.controller;
 import com.hellmetz.festival.model.Concert;
 import com.hellmetz.festival.model.Edition;
 import com.hellmetz.festival.model.Groupe;
+import com.hellmetz.festival.parametre.CodesParametres;
 import com.hellmetz.festival.service.ConcertService;
 import com.hellmetz.festival.service.ConcertService.FenetreFestival;
 import com.hellmetz.festival.service.EditionService;
 import com.hellmetz.festival.service.GroupeService;
+import com.hellmetz.festival.service.ParametreService;
 import com.hellmetz.festival.service.SceneService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -14,7 +16,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes; // Ticket #14 : pour les messages flash
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,6 +34,8 @@ public class ConcertController {
     private EditionService editionService;
     @Autowired
     private GroupeService groupeService;
+    @Autowired
+    private ParametreService parametreService;
 
     @GetMapping("/liste")
     public String listConcerts(
@@ -161,5 +165,10 @@ public class ConcertController {
         Optional<FenetreFestival> parDefaut = concertService.getFenetre(null);
         model.addAttribute("defautMin", parDefaut.map(FenetreFestival::debutHtml).orElse(""));
         model.addAttribute("defautMax", parDefaut.map(FenetreFestival::finHtml).orElse(""));
+
+        model.addAttribute("tempsBalance",
+                parametreService.getInt(CodesParametres.PROGRAMMATION_TEMPS_BALANCE, 45));
+        model.addAttribute("tempsEntreConcerts",
+                parametreService.getInt(CodesParametres.PROGRAMMATION_TEMPS_ENTRE_CONCERTS, 30));
     }
 }
