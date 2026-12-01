@@ -66,10 +66,7 @@ public class ConcertController {
     }
 
     @GetMapping("/ajouter")
-    public String edit(@RequestParam(required = false) Long id,
-                       @RequestParam(defaultValue = "0") int groupesPage,
-                       @RequestParam(defaultValue = "10") String groupesTaille,
-                       Model model) {
+    public String edit(@RequestParam(required = false) Long id, Model model) {
 
         Concert concert;
         if (id != null) {
@@ -87,7 +84,7 @@ public class ConcertController {
                             f.debut().toLocalDate().atTime(ConcertService.HEURE_DEBUT_PAR_DEFAUT)));
         }
 
-        preparerFormulaire(concert, groupesPage, groupesTaille, new LinkedHashMap<>(), model);
+        preparerFormulaire(concert, new LinkedHashMap<>(), model);
         return "concert/edit";
     }
 
@@ -113,7 +110,7 @@ public class ConcertController {
             if (groupeId != null) {
                 concert.setGroupe(groupeService.findById(groupeId));
             }
-            preparerFormulaire(concert, 0, "10", erreurs, model);
+            preparerFormulaire(concert, erreurs, model);
             return "concert/edit";
         }
 
@@ -137,17 +134,12 @@ public class ConcertController {
     }
 
     /** Alimente le modèle du formulaire (GET initial et ré-affichage après erreur). */
-    private void preparerFormulaire(Concert concert, int groupesPage, String groupesTaille,
-                                    Map<String, String> erreurs, Model model) {
+    private void preparerFormulaire(Concert concert, Map<String, String> erreurs, Model model) {
 
-        boolean tout = "tout".equalsIgnoreCase(groupesTaille);
-        Page<Groupe> pageGroupes = tout
-                ? groupeService.findGroupesSansConcertTout()
-                : groupeService.findGroupesSansConcertPage(groupesPage, parseTaille(groupesTaille));
-
-        model.addAttribute("groupesSansConcert", pageGroupes.getContent());
-        model.addAttribute("pageGroupes", pageGroupes);
-        model.addAttribute("groupesTaille", groupesTaille);
+        // Mise en page « deux colonnes » : tous les groupes sans concert sont chargés
+        // dans une liste à défilement, pour que la recherche porte sur tous les groupes
+        // (avec la pagination par 10, elle ne filtrait que la page affichée).
+        model.addAttribute("groupesSansConcert", groupeService.findGroupesSansConcert());
 
         model.addAttribute("concert", concert);
         model.addAttribute("pageTitle", concert.getId() != null
