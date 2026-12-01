@@ -271,8 +271,12 @@ public class ConcertService {
                 concert.getScene().getId(), idExclu, debut, fin);
 
         if (!conflits.isEmpty()) {
-            erreurs.put("scene", "Conflit sur la scène « " + concert.getScene().getNom() + " » : "
-                    + decrire(conflits.get(0)) + " (marge de " + marge + " min entre deux concerts).");
+            String message = "Conflit sur la scène « " + concert.getScene().getNom() + " » : "
+                    + decrire(conflits.get(0));
+            if (marge > 0) {
+                message += " (prévoir une marge de " + marge + " min entre deux concerts)";
+            }
+            erreurs.put("scene", message + ".");
         }
         return erreurs;
     }
@@ -285,8 +289,8 @@ public class ConcertService {
 
     private String decrire(Concert c) {
         String groupe = c.getGroupe() != null ? c.getGroupe().getNomGroupe() : "aucun groupe";
-        return "le concert n°" + c.getId() + " (" + groupe + ", du "
+        return "le concert du groupe " + groupe + ", du "
                 + c.getDateHeureDebut().format(FMT_AFFICHAGE) + " au "
-                + c.getDateHeureFin().format(FMT_AFFICHAGE) + ")";
+                + c.getDateHeureFin().format(FMT_AFFICHAGE);
     }
 }
