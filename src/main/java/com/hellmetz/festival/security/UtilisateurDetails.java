@@ -90,4 +90,18 @@ public class UtilisateurDetails implements UserDetails {
     public boolean isEnabled() {
         return Boolean.TRUE.equals(utilisateur.getActif()); // adapte en utilisateur.isActif() si c'est un boolean primitif
     }
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof UtilisateurDetails that)) return false;
+        return utilisateur != null && utilisateur.getId() != null
+                && utilisateur.getId().equals(that.utilisateur.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return utilisateur != null && utilisateur.getId() != null
+                ? utilisateur.getId().hashCode()
+                : 0;
+    }
 }
