@@ -104,6 +104,7 @@ public class ConcertController {
                 e.getField().startsWith("dateHeure")
                         ? "Format de date invalide pour le champ « " + e.getField() + " »."
                         : "Valeur invalide pour le champ « " + e.getField() + " »."));
+        concertService.validerScene(concert).forEach(erreurs::putIfAbsent);
         concertService.validerDates(concert).forEach(erreurs::putIfAbsent);
         concertService.validerChevauchement(concert).forEach(erreurs::putIfAbsent);
 
