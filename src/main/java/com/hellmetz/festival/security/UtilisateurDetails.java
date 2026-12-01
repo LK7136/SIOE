@@ -88,7 +88,6 @@ public class UtilisateurDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        // Compte desactive si actif == false
-        return utilisateur.getActif() == null || utilisateur.getActif();
+        return Boolean.TRUE.equals(utilisateur.getActif()); // adapte en utilisateur.isActif() si c'est un boolean primitif
     }
 }

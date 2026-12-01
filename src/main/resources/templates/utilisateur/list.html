@@ -75,7 +75,23 @@
               ✏️ éditer
             </a>
             &nbsp;|&nbsp;
-            <a class="hm-link-site"
+
+            <span th:if="${u.id == currentUserId}"
+                  class="hm-link-site"
+                  style="color: #95a5a6; opacity: 0.5; cursor: not-allowed;"
+                  title="Impossible de supprimer votre propre compte connecté">
+              🗑️ supprimer
+            </span>
+
+            <span th:if="${u.id != currentUserId and u.id == uniqueAdminId}"
+                  class="hm-link-site"
+                  style="color: #95a5a6; opacity: 0.5; cursor: not-allowed;"
+                  title="Impossible de supprimer l'unique administrateur actif">
+              🗑️ supprimer
+            </span>
+
+            <a th:if="${u.id != currentUserId and u.id != uniqueAdminId}"
+               class="hm-link-site"
                th:href="@{/festival/utilisateurs/delete/{id}(id=${u.id})}"
                onclick="return confirm('Supprimer cet utilisateur ?')"
                style="color: #e74c3c;">
