@@ -210,8 +210,14 @@
 
                                 <!-- Cas 1 : Éléments par page -> lié à l'utilisateur connecté (pas à ids/valeurs) -->
                                 <th:block th:if="${#strings.containsIgnoreCase(p.codeParametre, 'page') or #strings.containsIgnoreCase(p.codeParametre, 'pagination')}">
-                                    <input type="number" class="form-control" name="elementsParPage" min="1"
-                                           th:value="${utilisateur != null && utilisateur.elementsParPage != null ? utilisateur.elementsParPage : p.valeurParametre}">
+                                    <!-- Ticket #8 : liste déroulante (mêmes choix que dans les listes) -->
+                                    <select class="form-select" name="elementsParPage"
+                                            th:with="choix=${utilisateur != null && utilisateur.elementsParPage != null ? '' + utilisateur.elementsParPage : p.valeurParametre}">
+                                        <option value="10"  th:selected="${choix == '10'}">10</option>
+                                        <option value="20"  th:selected="${choix == '20'}">20</option>
+                                        <option value="50"  th:selected="${choix == '50'}">50</option>
+                                        <option value="100" th:selected="${choix == '100'}">100</option>
+                                    </select>
                                 </th:block>
 
                                 <!-- Cas 2 : Les autres paramètres affichage.* restent communs -->

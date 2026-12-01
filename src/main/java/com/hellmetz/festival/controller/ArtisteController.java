@@ -2,6 +2,7 @@ package com.hellmetz.festival.controller;
 
 import com.hellmetz.festival.model.Artiste;
 import com.hellmetz.festival.service.ArtisteService;
+import com.hellmetz.festival.service.PaginationService;
 import com.hellmetz.festival.service.StyleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
+
 @Controller
 @RequestMapping("/artistes")
 public class ArtisteController {
@@ -24,12 +27,20 @@ public class ArtisteController {
     private ArtisteService artisteService;
     @Autowired
     private StyleService styleService;
+    @Autowired
+    private PaginationService paginationService; // Ticket #8 : éléments par page
 
     @GetMapping("/liste")
     public String liste(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") String taille,
-            Model model) {
+            @RequestParam(required = false) String taille,
+            Model model,
+            Principal principal) {
+
+        // Ticket #8 : si aucune taille n'est choisie, on prend celle des paramètres
+        if (taille == null) {
+            taille = paginationService.tailleParDefaut(principal);
+        }
 
         boolean tout = "tout".equalsIgnoreCase(taille);
         Page<Artiste> pageArtistes = tout

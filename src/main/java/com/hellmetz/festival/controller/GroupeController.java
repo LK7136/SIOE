@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.util.HashSet;
 import java.util.List;
 
@@ -36,12 +37,20 @@ public class GroupeController {
     private StyleService styleService;
     @Autowired
     private StyleRepository styleRepository;
+    @Autowired
+    private PaginationService paginationService; // Ticket #8 : éléments par page
 
     @GetMapping("/liste")
     public String listGroupes(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") String taille,
-            Model model) {
+            @RequestParam(required = false) String taille,
+            Model model,
+            Principal principal) {
+
+        // Ticket #8 : si aucune taille n'est choisie, on prend celle des paramètres
+        if (taille == null) {
+            taille = paginationService.tailleParDefaut(principal);
+        }
 
         boolean tout = "tout".equalsIgnoreCase(taille);
         Page<Groupe> pageGroupes = tout
@@ -68,10 +77,19 @@ public class GroupeController {
     @GetMapping("/ajouter")
     public String edit(@RequestParam(required = false) Long id,
                        @RequestParam(defaultValue = "0") int concertPage,
-                       @RequestParam(defaultValue = "10") String concertTaille,
+                       @RequestParam(required = false) String concertTaille,
                        @RequestParam(defaultValue = "0") int artistePage,
-                       @RequestParam(defaultValue = "10") String artisteTaille,
-                       Model model) {
+                       @RequestParam(required = false) String artisteTaille,
+                       Model model,
+                       Principal principal) {
+
+        // Ticket #8 : si aucune taille n'est choisie, on prend celle des paramètres
+        if (concertTaille == null) {
+            concertTaille = paginationService.tailleParDefaut(principal);
+        }
+        if (artisteTaille == null) {
+            artisteTaille = paginationService.tailleParDefaut(principal);
+        }
 
         boolean tout = "tout".equalsIgnoreCase(concertTaille);
         boolean toutArtistes = "tout".equalsIgnoreCase(artisteTaille);
