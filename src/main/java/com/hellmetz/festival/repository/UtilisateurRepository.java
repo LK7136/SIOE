@@ -17,4 +17,5 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
         Optional<Utilisateur> findByIdentifiant(String identifiant);
 
+        boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 }
