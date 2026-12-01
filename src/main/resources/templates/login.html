@@ -8,7 +8,6 @@
   <link th:href="@{/css/templatemo-festava-live.css}" rel="stylesheet">
   <link th:href="@{/css/backoffice.css}" rel="stylesheet">
   <link rel="icon" th:href="${appLogo}">
-
 </head>
 <body class="bg-light">
 
@@ -20,33 +19,37 @@
 
         <h2 class="form-login-heading text-center mb-4">Identification</h2>
 
-<!--        gestion d'erreur-->
+        <!-- Gestion des messages et erreurs -->
+        <div class="alert alert-danger text-center" role="alert"
+             th:if="${not #strings.isEmpty(messageExpiration)}"
+             th:text="${messageExpiration}">
+        </div>
 
         <div class="alert alert-success text-center" role="alert" th:if="${param.logout}">
           Vous avez été déconnecté avec succès.
         </div>
 
-        <div class="alert alert-success text-center" role="alert" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-success text-center" role="alert"
+             th:if="${successMessage}"
+             th:text="${successMessage}">
+        </div>
 
         <div th:if="${param.error != null}">
-
           <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'SaisieIncorrecte'}">
             Identifiant ou mot de passe incorrect
           </div>
-
+          <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'CompteDesactive'}">
+            Connexion impossible : votre compte a été désactivé par un administrateur.
+          </div>
           <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'ServIndisponible'}">
             Serveur indisponible
           </div>
-
           <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'Erreur' or typeErreur == null}">
             Une erreur technique est survenue lors de l'identification
           </div>
-
         </div>
 
-
-
-        <div class="alert alert-danger" role="alert"
+        <div class="alert alert-danger text-center" role="alert"
              th:if="${not #strings.isEmpty(erreur)}"
              th:text="${erreur}">
         </div>
@@ -59,31 +62,6 @@
           <input type="password" class="form-control" name="password" placeholder="Mot de passe" required />
         </div>
 
-        <div th:if="${not #strings.isEmpty(messageExpiration)}"
-             role="alert"
-             style="background-color: rgba(231, 76, 60, 0.15); border: 1px solid #e74c3c; color: #ff8a80; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
-          <i class="bi bi-exclamation-triangle-fill" style="color: #e74c3c;"></i>
-          <span th:text="${messageExpiration}"></span>
-        </div>
-
-        <div class="alert alert-success text-center" role="alert" th:if="${param.logout}">
-          Vous avez été déconnecté avec succès.
-        </div>
-
-        <div class="alert alert-success text-center" role="alert" th:if="${successMessage}" th:text="${successMessage}"></div>
-
-        <div th:if="${param.error != null}">
-          <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'SaisieIncorrecte'}">
-            Identifiant ou mot de passe incorrect
-          </div>
-          <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'ServIndisponible'}">
-            Serveur indisponible
-          </div>
-          <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'Erreur' or typeErreur == null}">
-            Une erreur technique est survenue lors de l'identification
-          </div>
-        </div>
-
         <button class="btn custom-btn w-100" type="submit">
           <i class="bi bi-box-arrow-in-right"></i> Se connecter
         </button>
@@ -93,7 +71,5 @@
   </div>
 </div>
 
-<script th:src="@{/js/jquery.min.js}"></script>
-<script th:src="@{/js/bootstrap.min.js}"></script>
 </body>
 </html>

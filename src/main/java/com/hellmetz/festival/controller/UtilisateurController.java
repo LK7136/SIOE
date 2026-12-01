@@ -44,6 +44,7 @@ public class UtilisateurController {
     @GetMapping("/login")
     public String loginPage(@RequestParam(required = false) String success,
                             @RequestParam(required = false) String expired,
+                            @RequestParam(required = false) String error,
                             HttpServletRequest request,
                             Model model) {
 
@@ -58,17 +59,17 @@ public class UtilisateurController {
 
         Object exceptionEnSession = request.getSession().getAttribute("SPRING_SECURITY_LAST_EXCEPTION");
 
-        if (exceptionEnSession != null) {
+        if (error != null && exceptionEnSession != null) {
             if (exceptionEnSession instanceof BadCredentialsException) {
                 model.addAttribute("typeErreur", "SaisieIncorrecte");
             } else if (exceptionEnSession instanceof org.springframework.security.authentication.DisabledException) {
-                model.addAttribute("messageExpiration",
-                        "Connexion impossible : votre compte a été désactivé par un administrateur.");
+                model.addAttribute("typeErreur", "CompteDesactive");
             } else if (exceptionEnSession instanceof InternalAuthenticationServiceException) {
                 model.addAttribute("typeErreur", "ServIndisponible");
             } else {
                 model.addAttribute("typeErreur", "Erreur");
             }
+            request.getSession().removeAttribute("SPRING_SECURITY_LAST_EXCEPTION");
         }
 
         return "login";
