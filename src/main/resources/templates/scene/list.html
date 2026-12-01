@@ -32,7 +32,7 @@
                     <th>Capacité</th>
                     <th>Type</th>
                     <th>Superficie</th>
-                    <th>Plan technique</th>
+                    <th sec:authorize="hasAnyRole('ADMIN','ORGANISATEUR')">Plan technique</th>
                     <th sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')">Actions</th>
                 </tr>
                 </thead>
@@ -43,12 +43,11 @@
                     <td><span class="hm-pill" th:text="${s.capacite}"></span></td>
                     <td th:text="${s.type}"></td>
                     <td th:text="${s.superficie} + ' m²'"></td>
-                    <td>
+                    <td sec:authorize="hasAnyRole('ADMIN','ORGANISATEUR')">
                         <a th:if="${not #strings.isEmpty(s.urlPlanTechnique)}"
                            class="hm-link-site"
                            th:href="@{/scenes/uploads/{url}(url=${s.urlPlanTechnique})}"
-                           target="_blank" rel="noopener noreferrer">voir
-                        </a>
+                           target="_blank" rel="noopener noreferrer">voir</a>
                         <span th:unless="${not #strings.isEmpty(s.urlPlanTechnique)}"
                               class="text-muted">—</span>
                     </td>
