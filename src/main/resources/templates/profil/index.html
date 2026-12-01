@@ -6,8 +6,8 @@
 </head>
 <body>
 <div th:fragment="content"
-     th:with="photoSrc=${not #strings.isEmpty(utilisateur.photoProfil) ? '/uploads/utilisateur_image/' + utilisateur.photoProfil : (not #strings.isEmpty(utilisateur.urlPhoto) ? '/festival/utilisateurs/photo/' + utilisateur.id : '')}">
-    <link rel="stylesheet" th:href="@{/css/profilStyle.css}">
+     th:with="photoSrc=${not #strings.isEmpty(utilisateur.urlPhoto) ? '/festival/utilisateurs/photo/' + utilisateur.id : ''}">
+<link rel="stylesheet" th:href="@{/css/profilStyle.css}">
 
     <!-- Barre supérieure : bouton Retour à droite -->
     <div class="d-flex justify-content-between align-items-center mb-3">
