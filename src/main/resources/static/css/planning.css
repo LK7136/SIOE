@@ -1214,3 +1214,515 @@
         font-size: 1.5rem;
     }
 }
+
+/* ==========================================================
+   Onglets « Planning du concert » / « Alertes »
+   Même apparence que les onglets Général / Éditions de la page Paramètres
+   ========================================================== */
+
+.pl-onglets-principaux {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.pl-onglet-principal {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 6px 6px 0 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    background: #1a1a2e;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pl-onglet-principal.actif {
+    background: #f0f0f0;
+    color: #1a1a2e;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.pl-onglet-principal:focus-visible {
+    outline: 2px solid var(--hm-accent-light);
+    outline-offset: 2px;
+}
+
+/* Nombre d'alertes ouvertes sur l'onglet */
+.pl-onglet-compteur {
+    min-width: 1.4rem;
+    padding: 0 .4rem;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: .75rem;
+    line-height: 1.4rem;
+    text-align: center;
+}
+
+#pl-panneau-planning,
+#pl-panneau-alertes {
+    padding-top: .9rem;
+}
+
+/* ==========================================================
+   Gravité des alertes : jaune, orange, rouge, bordeaux
+   ========================================================== */
+
+.pl-gravite {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    min-width: 84px;
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pl-gravite::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.pl-gravite--petit {
+    min-width: 0;
+    padding: .1rem .55rem;
+}
+
+.pl-gravite--leger    { background: #facc15; color: #3f2d00; }
+.pl-gravite--moyen    { background: #f97316; color: #2b1100; }
+.pl-gravite--grave    { background: #dc2626; color: #fff; }
+.pl-gravite--critique { background: #7f1d1d; color: #fff; box-shadow: 0 0 0 1px #ef4444, 0 0 10px rgba(239, 68, 68, .45); }
+
+/* Statut d'une alerte (comme « Open » / « Closed » sur GitHub) */
+.pl-statut {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pl-statut--ouverte { background: rgba(16, 185, 129, .15); color: #34d399; border: 1px solid rgba(52, 211, 153, .5); }
+.pl-statut--reglee  { background: rgba(139, 92, 246, .15); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, .5); }
+
+/* ==========================================================
+   Onglet « Alertes » : filtres et liste
+   ========================================================== */
+
+.pl-alertes-barre {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: .9rem;
+    margin-bottom: .9rem;
+}
+
+.pl-filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+.pl-filtre {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .75rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, .35);
+    color: #cbd5e1;
+    font-size: .85rem;
+}
+
+:where(.pl-page) a.pl-filtre {
+    color: #cbd5e1;
+}
+
+.pl-filtre:hover {
+    border-color: var(--hm-accent-light);
+}
+
+:where(.pl-page) a.pl-filtre.actif,
+.pl-filtre.actif {
+    background: var(--pl-bleu);
+    border-color: var(--pl-bleu);
+    color: #fff;
+}
+
+.pl-filtre-nombre {
+    min-width: 1.3rem;
+    padding: 0 .35rem;
+    border-radius: 999px;
+    background: rgba(2, 6, 23, .45);
+    font-size: .75rem;
+    text-align: center;
+}
+
+.pl-alertes-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+:where(.pl-page) .pl-vues a.pl-vue { color: #cbd5e1; }
+:where(.pl-page) .pl-vues a.pl-vue.actif { color: #fff; }
+
+.pl-message {
+    margin-bottom: .9rem;
+    padding: .6rem 1rem;
+    border-radius: 10px;
+    border: 1px solid rgba(52, 211, 153, .45);
+    background: rgba(16, 185, 129, .12);
+    color: #a7f3d0;
+}
+
+/* Une alerte par ligne : gravité | titre | auteur | catégorie | emplacement | action */
+.pl-alertes-liste {
+    border: 1px solid var(--pl-bord);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.pl-alerte-ligne {
+    position: relative;
+    display: grid;
+    grid-template-columns: 110px minmax(180px, 2.2fr) minmax(100px, .9fr) minmax(120px, 1fr) minmax(130px, 1.3fr) 120px;
+    align-items: center;
+    gap: .8rem;
+    padding: .75rem 1rem;
+    border-top: 1px solid rgba(56, 189, 248, .08);
+    transition: background .15s ease-out;
+}
+
+.pl-alerte-ligne:first-child {
+    border-top: none;
+}
+
+.pl-alerte-ligne:not(.pl-alerte-ligne--entete):hover {
+    background: rgba(37, 99, 235, .08);
+}
+
+.pl-alerte-ligne--entete {
+    padding-top: .55rem;
+    padding-bottom: .55rem;
+    background: rgba(2, 6, 23, .6);
+    color: var(--pl-discret);
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.pl-alerte-ligne--reglee .pl-gravite {
+    filter: saturate(.3);
+    opacity: .7;
+}
+
+.pl-alerte-ligne--reglee .pl-alerte-titre {
+    color: var(--pl-discret);
+}
+
+.pl-alerte-principal {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+:where(.pl-page) a.pl-alerte-titre,
+.pl-alerte-titre {
+    color: var(--hm-text);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Le lien du titre s'étend sur toute la ligne : cliquer n'importe où ouvre le détail */
+.pl-alerte-titre::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.pl-alerte-titre:focus-visible {
+    outline: none;
+}
+
+.pl-alerte-titre:focus-visible::after {
+    outline: 2px solid var(--hm-accent-light);
+    outline-offset: -2px;
+    border-radius: 8px;
+}
+
+.pl-alerte-sous-titre,
+.pl-alerte-auteur {
+    color: var(--pl-discret);
+    font-size: .8rem;
+}
+
+.pl-alerte-type,
+.pl-alerte-lieu {
+    color: #cbd5e1;
+    font-size: .85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pl-alerte-type .bi,
+.pl-alerte-lieu .bi {
+    color: #60a5fa;
+}
+
+/* Le bouton « Valider » passe au-dessus du lien qui couvre la ligne */
+.pl-alerte-action {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.pl-alerte-action form {
+    margin: 0;
+}
+
+.pl-bouton-valider,
+.pl-bouton-secondaire,
+.pl-bouton-danger {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .35rem .85rem;
+    border-radius: 8px;
+    font: inherit;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pl-bouton-valider {
+    border: 1px solid #059669;
+    background: #10b981;
+    color: #022c22;
+}
+
+.pl-bouton-valider:hover {
+    background: #34d399;
+}
+
+:where(.pl-page) a.pl-bouton-secondaire,
+.pl-bouton-secondaire {
+    border: 1px solid rgba(148, 163, 184, .45);
+    background: rgba(2, 6, 23, .6);
+    color: #e5e7eb;
+}
+
+.pl-bouton-secondaire:hover {
+    border-color: var(--hm-accent-light);
+}
+
+.pl-bouton-danger {
+    border: 1px solid rgba(248, 113, 113, .6);
+    background: rgba(220, 38, 38, .12);
+    color: #fca5a5;
+}
+
+.pl-bouton-danger:hover {
+    background: rgba(220, 38, 38, .3);
+}
+
+.pl-bouton-valider:focus-visible,
+.pl-bouton-secondaire:focus-visible,
+.pl-bouton-danger:focus-visible {
+    outline: 2px solid var(--hm-accent-light);
+    outline-offset: 2px;
+}
+
+.pl-alertes-vide {
+    padding: 1.5rem;
+    text-align: center;
+    border: 1px dashed var(--pl-bord);
+    border-radius: 12px;
+}
+
+/* ==========================================================
+   Page de détail d'une alerte
+   ========================================================== */
+
+:where(.pl-page) a.pl-retour,
+.pl-retour {
+    align-self: flex-start;
+    color: #cbd5e1;
+    font-size: .9rem;
+}
+
+.pl-retour:hover {
+    color: var(--hm-accent-light);
+}
+
+.pl-alerte-entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--pl-bord);
+}
+
+.pl-alerte-entete-texte {
+    min-width: 0;
+}
+
+.pl-alerte-detail-titre {
+    margin: 0 0 .6rem;
+    font-size: 1.8rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.pl-alerte-numero {
+    color: var(--pl-discret);
+    font-weight: 400;
+}
+
+.pl-alerte-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .6rem;
+}
+
+.pl-alerte-lieu--grand {
+    font-size: 1rem;
+    white-space: normal;
+}
+
+.pl-alerte-boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.pl-alerte-boutons form {
+    margin: 0;
+}
+
+.pl-alerte-corps {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.pl-alerte-corps h3 {
+    margin: 0 0 .7rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* conserve les retours à la ligne de la description */
+.pl-texte-libre {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+/* ==========================================================
+   Formulaire d'alerte
+   ========================================================== */
+
+.pl-gravite-choix {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.pl-gravite-choix .form-select {
+    flex: 1;
+}
+
+.pl-option--leger    { background: #fef9c3; color: #3f2d00; }
+.pl-option--moyen    { background: #ffedd5; color: #2b1100; }
+.pl-option--grave    { background: #fee2e2; color: #7f1d1d; }
+.pl-option--critique { background: #7f1d1d; color: #fff; }
+
+/* Libellés lisibles sur le fond sombre de la carte.
+   !important est nécessaire : editUtilisateurStyle.css (chargé sur tout le site)
+   impose « .form-label { color: #212529 !important } », illisible sur fond sombre. */
+.pl-formulaire .form-label {
+    color: var(--hm-text) !important;
+}
+
+.pl-formulaire .form-text {
+    color: var(--pl-discret);
+}
+
+/* Compteur de caractères : toujours sur une seule ligne, à droite du message d'erreur */
+.pl-compteur-texte {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding-left: 1rem;
+}
+
+.pl-compteur-texte--limite {
+    color: #f87171;
+    font-weight: 600;
+}
+
+/* ==========================================================
+   Alertes sur écrans étroits : une alerte = une carte
+   ========================================================== */
+
+@media (max-width: 900px) {
+    /* une alerte = une petite carte : gravité en haut, puis le reste en dessous */
+    .pl-alerte-ligne {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .35rem;
+    }
+    .pl-alerte-ligne--entete {
+        display: none;
+    }
+    .pl-alerte-ligne .pl-gravite {
+        justify-self: start;
+    }
+    .pl-alerte-action {
+        justify-content: flex-start;
+    }
+    .pl-alerte-type,
+    .pl-alerte-lieu,
+    :where(.pl-page) a.pl-alerte-titre,
+    .pl-alerte-titre {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .pl-alerte-corps {
+        grid-template-columns: 1fr;
+    }
+    .pl-onglet-principal {
+        padding: 10px 14px;
+    }
+    .pl-alertes-actions .pl-vues {
+        flex-wrap: wrap;
+    }
+}

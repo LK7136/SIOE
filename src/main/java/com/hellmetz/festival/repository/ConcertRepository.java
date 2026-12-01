@@ -52,4 +52,15 @@ public interface ConcertRepository extends JpaRepository<Concert, Long> {
             "WHERE c.groupe.id IN :groupeIds " +
             "ORDER BY c.dateHeureDebut ASC")
     List<Concert> findByGroupeIds(@Param("groupeIds") Collection<Long> groupeIds);
+
+    // conflits de créneau : concerts de la même scène dont le créneau chevauche [debut ; fin],
+    // hors concert exclu (le concert qu'on est en train de modifier)
+    @Query("SELECT c FROM Concert c WHERE c.scene.id = :sceneId AND c.id <> :concertId " +
+            "AND c.dateHeureDebut < :fin AND c.dateHeureFin > :debut " +
+            "ORDER BY c.dateHeureDebut ASC")
+    List<Concert> findChevauchements(@Param("sceneId") Long sceneId,
+                                     @Param("concertId") Long concertId,
+                                     @Param("debut") LocalDateTime debut,
+                                     @Param("fin") LocalDateTime fin);
+
 }

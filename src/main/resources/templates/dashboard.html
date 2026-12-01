@@ -6,13 +6,16 @@
 <body>
 <div th:fragment="content">
 
-  <div style="display:flex; justify-content:flex-end; gap:.5rem; margin-bottom:1rem;">
-    <button id="btn-editer" type="button" class="hm-btn-primary"
-            style="background-color:#6c757d;"><span>✥</span><span>Éditer la disposition</span></button>
-    <button id="btn-enregistrer" type="button" class="hm-btn-primary" style="display:none;">
-      <span>💾</span><span>Enregistrer</span></button>
-    <a th:href="@{/dashboard/parametres}" class="hm-btn-primary"
-       style="background-color:#6c757d;"><span>⚙️</span><span>Widgets</span></a>
+  <div class="d-flex justify-content-end gap-2 mb-3">
+    <button id="btn-editer" type="button" class="btn btn-outline-secondary">
+      <i class="bi bi-pencil-square me-1"></i>Éditer la disposition
+    </button>
+    <button id="btn-enregistrer" type="button" class="btn btn-primary px-4" style="display:none;">
+      <i class="bi bi-save me-1"></i>Enregistrer
+    </button>
+    <a th:href="@{/dashboard/parametres}" class="btn btn-outline-secondary">
+      <i class="bi bi-gear me-1"></i>Widgets
+    </a>
   </div>
 
   <div class="grid-stack">

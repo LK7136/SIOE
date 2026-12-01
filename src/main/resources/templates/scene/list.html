@@ -14,9 +14,8 @@
                 <div class="hm-card-title" th:text="'Scènes du ' + ${appNom} + ' Festival'">Scènes</div>
             </div>
             <a sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')"
-               th:href="@{/scenes/ajouter}" class="hm-btn-primary">
-                <span>＋</span>
-                <span>Nouvelle scène</span>
+               th:href="@{/scenes/ajouter}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Nouvelle scène
             </a>
         </div>
 
@@ -33,7 +32,7 @@
                     <th>Capacité</th>
                     <th>Type</th>
                     <th>Superficie</th>
-                    <th>Plan technique</th>
+                    <th sec:authorize="hasAnyRole('ADMIN','ORGANISATEUR')">Plan technique</th>
                     <th sec:authorize="hasAnyRole('ADMIN', 'ORGANISATEUR')">Actions</th>
                 </tr>
                 </thead>
@@ -44,12 +43,11 @@
                     <td><span class="hm-pill" th:text="${s.capacite}"></span></td>
                     <td th:text="${s.type}"></td>
                     <td th:text="${s.superficie} + ' m²'"></td>
-                    <td>
+                    <td sec:authorize="hasAnyRole('ADMIN','ORGANISATEUR')">
                         <a th:if="${not #strings.isEmpty(s.urlPlanTechnique)}"
                            class="hm-link-site"
                            th:href="@{/scenes/uploads/{url}(url=${s.urlPlanTechnique})}"
-                           target="_blank" rel="noopener noreferrer">voir
-                        </a>
+                           target="_blank" rel="noopener noreferrer">voir</a>
                         <span th:unless="${not #strings.isEmpty(s.urlPlanTechnique)}"
                               class="text-muted">—</span>
                     </td>
