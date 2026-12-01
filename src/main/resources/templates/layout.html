@@ -60,16 +60,20 @@
                         aria-expanded="false"
                         aria-haspopup="true">
 
-                    <!-- 1. Photo uploadée via "Mon profil" (uploads/utilisateur_image/) -->
-                    <img th:if="${utilisateurConnecte != null and !#strings.isEmpty(utilisateurConnecte.photoProfil)}"
-                         th:src="@{/uploads/utilisateur_image/{f}(f=${utilisateurConnecte.photoProfil})}"
+
+                    <!-- Photo principale : stockage commun utilisé par Utilisateurs -->
+                    <img th:if="${utilisateurConnecte != null
+             and !#strings.isEmpty(utilisateurConnecte.urlPhoto)}"
+                         th:src="@{/festival/utilisateurs/photo/{id}(id=${utilisateurConnecte.id})}"
                          alt="Avatar"
                          class="hm-header-avatar"
                          onerror="this.style.display='none'; var fb = this.parentElement.querySelector('.hm-header-avatar-fallback'); if (fb) fb.style.display='inline-flex';">
 
-                    <!-- 2. Sinon photo existante uploadée via "Utilisateurs" (/festival/utilisateurs/photo/{id}) -->
-                    <img th:if="${utilisateurConnecte != null and #strings.isEmpty(utilisateurConnecte.photoProfil) and !#strings.isEmpty(utilisateurConnecte.urlPhoto)}"
-                         th:src="@{/festival/utilisateurs/photo/{id}(id=${utilisateurConnecte.id})}"
+                    <!-- Ancienne photo : uniquement pour compatibilité -->
+                    <img th:if="${utilisateurConnecte != null
+             and #strings.isEmpty(utilisateurConnecte.urlPhoto)
+             and !#strings.isEmpty(utilisateurConnecte.photoProfil)}"
+                         th:src="@{/uploads/utilisateur_image/{f}(f=${utilisateurConnecte.photoProfil})}"
                          alt="Avatar"
                          class="hm-header-avatar"
                          onerror="this.style.display='none'; var fb = this.parentElement.querySelector('.hm-header-avatar-fallback'); if (fb) fb.style.display='inline-flex';">
