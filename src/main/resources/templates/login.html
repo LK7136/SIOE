@@ -59,7 +59,12 @@
           <input type="password" class="form-control" name="password" placeholder="Mot de passe" required />
         </div>
 
-
+        <div th:if="${not #strings.isEmpty(messageExpiration)}"
+             role="alert"
+             style="background-color: rgba(231, 76, 60, 0.15); border: 1px solid #e74c3c; color: #ff8a80; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
+          <i class="bi bi-exclamation-triangle-fill" style="color: #e74c3c;"></i>
+          <span th:text="${messageExpiration}"></span>
+        </div>
 
 
         <button class="btn custom-btn w-100" type="submit">
