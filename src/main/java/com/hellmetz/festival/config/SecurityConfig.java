@@ -1,5 +1,6 @@
 package com.hellmetz.festival.config;
 
+import com.hellmetz.festival.security.VerificationCompteActifFilter;
 import com.hellmetz.festival.service.UtilisateurDetailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +24,9 @@ public class SecurityConfig {
     @Autowired
     @Lazy
     private UtilisateurDetailService utilisateurDetailService;
+
+    @Autowired
+    private VerificationCompteActifFilter verificationCompteActifFilter;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -72,8 +76,9 @@ public class SecurityConfig {
                 .maximumSessions(-1)
                 .sessionRegistry(sessionRegistry())
                 .expiredUrl("/login?expired")
-        );
 
+        )
+.addFilterAfter(verificationCompteActifFilter, org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
