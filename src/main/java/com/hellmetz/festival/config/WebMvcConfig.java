@@ -70,7 +70,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
             @Override
             public Scene convert(@NonNull String id) {
                 if (id.isBlank()) return null;
-                return sceneService.findById(Long.valueOf(id));
+                try {
+                    return sceneService.findById(Long.valueOf(id));
+                } catch (RuntimeException e) {
+                    // Id invalide ou scène introuvable : traité comme « aucune scène »
+                    // -> ConcertService.validerScene renvoie « Une scène est obligatoire. »
+                    return null;
+                }
             }
         });
         registry.addConverter(new Converter<String, Edition>() {

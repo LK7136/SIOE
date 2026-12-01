@@ -16,9 +16,8 @@
                     <span th:unless="${edition.id != null}">Nouvelle édition</span>
                 </div>
             </div>
-            <a th:href="@{/parametres/liste(tab='editions')}" class="hm-btn-primary"
-               style="background-color:#6c757d; color:white;">
-                <span>←</span><span>Retour à la liste</span>
+            <a th:href="@{/parametres/liste(tab='editions')}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Retour
             </a>
         </div>
 
@@ -45,9 +44,8 @@
                             </label>
                             <input type="file" id="afficheFile" name="afficheFile" accept="image/png, image/jpeg, image/gif, image/webp, image/svg+xml" style="display:none;">                            <div id="containerBtnSupprimer"
                                  th:style="${#strings.isEmpty(edition.urlAfficheOfficielle)} ? 'display:none; margin-top:6px;' : 'display:block; margin-top:6px;'">
-                                <button type="button" id="btnSupprimerAffiche" class="hm-btn-primary"
-                                        style="background-color:#6c757d; color:white;">
-                                    🗑️ Supprimer l'affiche
+                                <button type="button" id="btnSupprimerAffiche" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-trash me-1"></i>Supprimer
                                 </button>
                             </div>
                         </div>
@@ -153,9 +151,12 @@
                     </div>
                 </div>
 
-                <div class="text-end mt-4 pt-3 border-top">
-                    <button type="submit" class="hm-btn-primary" style="border:none;">
-                        <span>💾</span><span>Enregistrer les modifications</span>
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a th:href="@{/parametres/liste(tab='editions')}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Annuler
+                    </a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-save me-1"></i>Enregistrer les modifications
                     </button>
                 </div>
 

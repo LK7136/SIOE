@@ -58,10 +58,6 @@
                 <div><div class="pl-kpi-valeur" th:text="${vue.resume.nbGroupes}">8</div><div class="pl-kpi-libelle">Groupes</div></div>
             </div>
             <div class="pl-kpi">
-                <i class="bi bi-soundwave pl-kpi-icone pl-kpi-icone--cyan" aria-hidden="true"></i>
-                <div><div class="pl-kpi-valeur" th:text="${vue.resume.nbBalances}">6</div><div class="pl-kpi-libelle">Balances</div></div>
-            </div>
-            <div class="pl-kpi">
                 <i class="bi bi-music-note-beamed pl-kpi-icone pl-kpi-icone--violet" aria-hidden="true"></i>
                 <div><div class="pl-kpi-valeur" th:text="${vue.resume.tempsRestantLibelle()}">4h30</div><div class="pl-kpi-libelle" th:text="${vue.resume.tempsRestantTitre()}">Temps restant</div></div>
             </div>
@@ -71,12 +67,29 @@
             </div>
         </section>
 
-        <!-- ================= PLANNING (timeline / liste) ================= -->
+        <!-- ================= PLANNING DU CONCERT / ALERTES ================= -->
         <section id="pl-planning" class="pl-carte pl-planning">
             <header class="pl-carte-entete">
-                <h3 class="pl-carte-titre"><i class="bi bi-calendar-event" aria-hidden="true"></i> Planning du concert</h3>
+                <!-- Onglets : même apparence que Général / Éditions dans Paramètres -->
+                <div class="pl-onglets-principaux" role="tablist" aria-label="Rubriques du planning">
+                    <button type="button" role="tab" id="pl-onglet-planning" class="pl-onglet-principal"
+                            data-onglet-principal="planning" aria-controls="pl-panneau-planning"
+                            th:classappend="${onglet == 'planning'} ? 'actif'"
+                            th:aria-selected="${onglet == 'planning'}">
+                        📅 Planning du concert
+                    </button>
+                    <button type="button" role="tab" id="pl-onglet-alertes" class="pl-onglet-principal"
+                            data-onglet-principal="alertes" aria-controls="pl-panneau-alertes"
+                            th:classappend="${onglet == 'alertes'} ? 'actif'"
+                            th:aria-selected="${onglet == 'alertes'}">
+                        ⚠️ Alertes
+                        <span class="pl-onglet-compteur" th:if="${alertes.nbOuvertes > 0}"
+                              th:text="${alertes.nbOuvertes}"
+                              th:title="|${alertes.nbOuvertes} alerte(s) ouverte(s)|">3</span>
+                    </button>
+                </div>
 
-                <div class="pl-outils">
+                <div class="pl-outils" data-outils-onglet="planning" th:hidden="${onglet != 'planning'}">
                     <div class="pl-vues" role="group" aria-label="Mode d'affichage">
                         <button type="button" class="pl-vue actif" data-vue="planning" aria-pressed="true">Vue planning</button>
                         <button type="button" class="pl-vue" data-vue="liste" aria-pressed="false">Vue liste</button>
@@ -88,6 +101,10 @@
                     </button>
                 </div>
             </header>
+
+            <!-- ---------- Onglet « Planning du concert » ---------- -->
+            <div id="pl-panneau-planning" role="tabpanel" aria-labelledby="pl-onglet-planning"
+                 data-panneau-principal="planning" th:hidden="${onglet != 'planning'}">
 
             <ul class="pl-legende" aria-label="Légende">
                 <li><span class="pl-legende-carre pl-legende--a-venir"></span>À venir</li>
@@ -203,6 +220,13 @@
                     </table>
                 </div>
                 <p th:if="${#lists.isEmpty(vue.evenements)}" class="pl-vide">Aucun événement ce jour-là.</p>
+            </div>
+            </div>
+
+            <!-- ---------- Onglet « Alertes » ---------- -->
+            <div id="pl-panneau-alertes" role="tabpanel" aria-labelledby="pl-onglet-alertes"
+                 data-panneau-principal="alertes" th:hidden="${onglet != 'alertes'}">
+                <div th:replace="~{planning/alertes :: liste}"></div>
             </div>
         </section>
 

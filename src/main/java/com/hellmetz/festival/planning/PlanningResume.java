@@ -46,3 +46,4 @@ public record PlanningResume(
         return FormatPlanning.duree(minutesRestantes);
     }
 }
+

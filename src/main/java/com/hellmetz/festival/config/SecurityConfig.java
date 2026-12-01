@@ -41,6 +41,11 @@ public class SecurityConfig {
                         // nimporte qui peut se login
                         .requestMatchers("/login").permitAll()
 
+
+                        // Plans techniques des scènes : réservés aux rôles habilités
+                        .requestMatchers("/scenes/uploads/**", "/documents/plan/**").hasAnyRole("ADMIN", "ORGANISATEUR")
+
+
                         // seuls l'admin et l'organisateur ont accès à la page de paramètres
                         .requestMatchers("/parametres/liste").hasAnyRole("ADMIN", "ORGANISATEUR")
                         .requestMatchers(HttpMethod.POST, "/parametres").hasAnyRole("ADMIN", "ORGANISATEUR")

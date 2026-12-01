@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 @Service
 public class DashboardService {
 
-    private static final int SEUIL_CHANGEOVER_MINUTES = 15; // en-deçà = alerte
+    private static final int SEUIL_CHANGEOVER_MINUTES = 15;
 
     private final ArtisteRepository artisteRepo;
     private final EditionRepository editionRepo;
