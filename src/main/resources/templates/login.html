@@ -66,6 +66,23 @@
           <span th:text="${messageExpiration}"></span>
         </div>
 
+        <div class="alert alert-success text-center" role="alert" th:if="${param.logout}">
+          Vous avez été déconnecté avec succès.
+        </div>
+
+        <div class="alert alert-success text-center" role="alert" th:if="${successMessage}" th:text="${successMessage}"></div>
+
+        <div th:if="${param.error != null}">
+          <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'SaisieIncorrecte'}">
+            Identifiant ou mot de passe incorrect
+          </div>
+          <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'ServIndisponible'}">
+            Serveur indisponible
+          </div>
+          <div class="alert alert-danger text-center" role="alert" th:if="${typeErreur == 'Erreur' or typeErreur == null}">
+            Une erreur technique est survenue lors de l'identification
+          </div>
+        </div>
 
         <button class="btn custom-btn w-100" type="submit">
           <i class="bi bi-box-arrow-in-right"></i> Se connecter
