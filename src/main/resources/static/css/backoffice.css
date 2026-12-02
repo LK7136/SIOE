@@ -649,4 +649,37 @@ erreurCnx p {
     .hm-user-greeting {
         display: none;
     }
+    .hm-card {
+        padding: 1rem;
+    }
+
+    /* Titre + bouton d'action : le bouton passe dessous s'il manque de place */
+    .hm-card-header {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    /* Tableaux : on garde les colonnes lisibles et on laisse défiler */
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+    }
+    table.hm-table {
+        font-size: 0.85rem;
+    }
+    table.hm-table th,
+    table.hm-table td:last-child {
+        white-space: nowrap;
+    }
+
+    /* Liens d'action (éditer / supprimer) plus faciles à toucher */
+    .hm-link-site {
+        display: inline-block;
+        padding: 0.4rem 0.5rem;
+    }
+
+    /* Pagination : le texte « N concerts au total » et les numéros passent à la ligne */
+    .table-responsive > nav {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
 }
