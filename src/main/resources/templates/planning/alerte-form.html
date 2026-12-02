@@ -19,7 +19,7 @@
                     </div>
                 </div>
                 <a th:href="${idAlerte == null} ? @{/planning(onglet='alertes')} : @{/planning/alertes/{id}(id=${idAlerte})}"
-                   class="hm-btn-primary" style="background:#6c757d; color:white;">
+                   class="btn btn-primary" style="background:#6c757d; color:white;">
                     <span>←</span><span>Retour</span>
                 </a>
             </div>
@@ -102,8 +102,8 @@
 
                     <div class="d-flex justify-content-end gap-2">
                         <a th:href="${idAlerte == null} ? @{/planning(onglet='alertes')} : @{/planning/alertes/{id}(id=${idAlerte})}"
-                           class="hm-btn-primary" style="background:#6c757d; color:white;">Annuler</a>
-                        <button type="submit" class="hm-btn-primary" style="border:none;">
+                           class="btn btn-primary" style="background:#6c757d; color:white;">Annuler</a>
+                        <button type="submit" class="btn btn-primary" style="border:none;">
                             <span>💾</span>
                             <span th:text="${idAlerte == null} ? 'Créer l\'alerte' : 'Enregistrer'">Créer l'alerte</span>
                         </button>
