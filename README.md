@@ -35,6 +35,19 @@ Tableau à compléter au fil du projet. Indiquez la version, la date et ce que l
 <th>Date</th>
 <th>Changements</th>
 </tr>
+<thead>
+</thead>
+<tbody>
+<tr>
+<td>v2.4.6</td>
+<td>02/12/2026</td>
+<td>
+<ul>
+<li>Déconnexion immédiate d’un utilisateur lors de la modification de son rôle (et renforcement sécurité sessions / admin unique) (<a href="https://github.com/LK7136/SIOE/pull/170">PR #170</a>)</li>
+<li>Correction du positionnement de « Mon profil » dans la sidebar (sans scroll indésirable) (<a href="https://github.com/LK7136/SIOE/pull/174">PR #174</a>)</li>
+</ul>
+</td>
+</tr>
 </thead>
 <tbody>
 <tr>
