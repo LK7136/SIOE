@@ -682,4 +682,20 @@ erreurCnx p {
         flex-wrap: wrap;
         gap: 0.5rem;
     }
+    table.hm-table td {
+        min-width: 110px;
+    }
+    .hm-identite-champs {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+    }
+
+    /* Photo centrée au-dessus des champs */
+    .row:has(> .hm-identite-champs) {
+        justify-content: center;
+    }
 }
