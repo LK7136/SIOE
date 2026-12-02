@@ -272,6 +272,10 @@ a:hover {
 
 
 .backoffice-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
     margin-bottom: 1.5rem;
     border-bottom: 1px solid var(--hm-border);
     padding-bottom: 0.75rem;
@@ -608,5 +612,41 @@ erreurCnx p {
         border: 1px solid var(--hm-border);
         border-radius: 0.5rem;
         cursor: pointer;
+    }
+}
+
+/* ================================
+   Mobile (≤ 768px) : header
+   ================================ */
+@media (max-width: 768px) {
+    .backoffice-header {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    /* Ligne 1 : bouton menu à gauche, utilisateur à droite */
+    .backoffice-header .hm-burger {
+        order: 1;
+    }
+    .backoffice-header .hm-user-dropdown {
+        order: 2;
+        margin-left: auto;
+    }
+    /* Ligne 2 : le titre prend toute la largeur */
+    .backoffice-header > div:not(.hm-user-dropdown) {
+        order: 3;
+        flex: 0 0 100%;
+    }
+    .backoffice-header h1 {
+        font-size: 1.2rem;
+        letter-spacing: 0.04em;
+        overflow-wrap: anywhere;
+    }
+    .backoffice-header .subtitle {
+        display: none;
+    }
+    /* On garde l'avatar et la flèche, on enlève « Bonjour, … » */
+    .hm-user-greeting {
+        display: none;
     }
 }
