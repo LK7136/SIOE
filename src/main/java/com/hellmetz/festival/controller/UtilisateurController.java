@@ -44,6 +44,7 @@ public class UtilisateurController {
     @GetMapping("/login")
     public String loginPage(@RequestParam(required = false) String success,
                             @RequestParam(required = false) String expired,
+                            @RequestParam(required = false) String roleChanged,
                             @RequestParam(required = false) String error,
                             HttpServletRequest request,
                             Model model) {
@@ -54,7 +55,12 @@ public class UtilisateurController {
 
         if (expired != null) {
             model.addAttribute("messageExpiration",
-                    "Vous avez été déconnecté : votre compte a été désactivé ou supprimé par un administrateur.");
+                    "Vous avez été déconnecté : votre compte a été modifié, désactivé ou supprimé par un administrateur.");
+        }
+
+        if (roleChanged != null) {
+            model.addAttribute("messageExpiration",
+                    "Vous avez été déconnecté : votre rôle a été modifié par un administrateur. Veuillez vous reconnecter.");
         }
 
         Object exceptionEnSession = request.getSession().getAttribute("SPRING_SECURITY_LAST_EXCEPTION");
@@ -152,6 +158,7 @@ public class UtilisateurController {
                        @RequestParam(value = "supprimerPhoto", required = false) String supprimerPhoto,
                        @AuthenticationPrincipal UtilisateurDetails currentUser,
                        RedirectAttributes redirectAttributes) {
+
         Role role = roleService.findById(idRole);
         if (utilisateur.getId() != null) {
             Utilisateur existing = utilisateurDetailService.findById(utilisateur.getId());
@@ -159,6 +166,10 @@ public class UtilisateurController {
                 return "redirect:/festival/utilisateurs/liste";
             }
 
+                Long ancienRoleId = (existing.getRoles() != null && !existing.getRoles().isEmpty())
+                        ? existing.getRoles().get(0).getIdRole()
+                        : null;
+                boolean roleModifie = !java.util.Objects.equals(ancienRoleId, idRole);
             boolean nouveauActif = actif != null && actif;
             boolean vaEtreDesactive = !nouveauActif;
             boolean isSelf = currentUser != null && currentUser.getUtilisateur().getId().equals(existing.getId());
@@ -188,7 +199,7 @@ public class UtilisateurController {
             }
             utilisateurDetailService.save(existing);
 
-            if (vaEtreDesactive) {
+            if (vaEtreDesactive || roleModifie) {
                 utilisateurDetailService.expirerSessionsUtilisateur(existing.getId());
             }
             redirectAttributes.addFlashAttribute("message", "Utilisateur modifié avec succès.");
