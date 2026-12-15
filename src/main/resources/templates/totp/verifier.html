@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="'Vérification - ' + ${appNom}">Vérification</title>
+  <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+  <link th:href="@{/css/bootstrap-icons.css}" rel="stylesheet">
+  <link th:href="@{/css/templatemo-festava-live.css}" rel="stylesheet">
+  <link th:href="@{/css/backoffice.css}" rel="stylesheet">
+  <link rel="icon" th:href="${appLogo}">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5" id="login-page">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+
+      <!-- Page affichée après un mot de passe correct, si la double authentification est activée -->
+      <form class="form-login p-4 border rounded shadow bg-white" method="post" th:action="@{/totp/verifier}">
+
+        <h2 class="form-login-heading text-center mb-4">Vérification</h2>
+
+        <p class="text-center">Tapez le code à 6 chiffres affiché dans <strong>Google Authenticator</strong>.</p>
+
+        <div class="alert alert-danger text-center" th:if="${erreur}" th:text="${erreur}"></div>
+
+        <div class="mb-3">
+          <input type="text" class="form-control text-center" name="code" placeholder="123456"
+                 inputmode="numeric" maxlength="6" required autofocus autocomplete="one-time-code"
+                 style="font-size:1.5rem; letter-spacing:.3rem;" />
+        </div>
+
+        <button class="btn custom-btn w-100" type="submit">
+          <i class="bi bi-shield-lock"></i> Valider
+        </button>
+      </form>
+
+      <!-- Possibilité d'abandonner et de revenir à l'écran de connexion -->
+      <form th:action="@{/logout}" method="post" class="text-center mt-3">
+        <button type="submit" class="btn btn-link">Annuler et se déconnecter</button>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

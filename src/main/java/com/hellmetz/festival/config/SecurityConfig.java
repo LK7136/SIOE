@@ -1,5 +1,6 @@
 package com.hellmetz.festival.config;
 
+import com.hellmetz.festival.security.UtilisateurDetails;
 import com.hellmetz.festival.security.VerificationCompteActifFilter;
 import com.hellmetz.festival.service.UtilisateurDetailService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,7 +75,25 @@ public class SecurityConfig {
                 )
                 .formLogin(form -> form
                         .loginPage("/login")
-                        .defaultSuccessUrl("/dashboard", true)
+                        // Après un mot de passe correct :
+                        //  - 2FA activée -> page du code TOTP
+                        //  - 2FA obligatoire (ADMIN, ORGANISATEUR) mais pas encore activée -> page d'activation
+                        //  - sinon -> tableau de bord
+                        .successHandler((request, response, authentication) -> {
+                            boolean totpActif = false;
+                            if (authentication.getPrincipal() instanceof UtilisateurDetails ud) {
+                                totpActif = Boolean.TRUE.equals(ud.getUtilisateur().getTotpActif());
+                            }
+                            if (totpActif) {
+                                request.getSession().setAttribute(TotpInterceptor.CODE_A_VERIFIER, true);
+                                response.sendRedirect(request.getContextPath() + "/totp/verifier");
+                            } else if (TotpInterceptor.estObligatoire(authentication)) {
+                                request.getSession().setAttribute(TotpInterceptor.A_CONFIGURER, true);
+                                response.sendRedirect(request.getContextPath() + "/totp");
+                            } else {
+                                response.sendRedirect(request.getContextPath() + "/dashboard");
+                            }
+                        })
                         .permitAll()
                 )
                 .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll());
