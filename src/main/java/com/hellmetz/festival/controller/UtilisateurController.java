@@ -93,7 +93,7 @@ public class UtilisateurController {
     public String register(@ModelAttribute Utilisateur utilisateur,
                            @RequestParam Long idRole,
                            @RequestParam(value = "photoFile", required = false) MultipartFile photoFile,
-                           Model model) {
+                           Model model, RedirectAttributes redirectAttributes) {
 
         Role roleChoisi = roleService.findById(idRole);
 
@@ -108,7 +108,8 @@ public class UtilisateurController {
 
         try {
             utilisateurDetailService.creerUtilisateur(utilisateur);
-            return "redirect:/login?success=created";
+            redirectAttributes.addFlashAttribute("succes", "Compte crée.");
+            return "redirect:/festival/utilisateurs/liste";
         } catch (Exception e) {
             model.addAttribute("erreur", "Erreur : " + e.getMessage());
             alimenterPermissions(model, utilisateur);
@@ -237,7 +238,7 @@ public class UtilisateurController {
 
         utilisateurDetailService.deleteById(id);
         utilisateurDetailService.expirerSessionsUtilisateur(id);
-        redirectAttributes.addFlashAttribute("message", "Utilisateur supprimé avec succès.");
+        redirectAttributes.addFlashAttribute("succes", "Utilisateur supprimé avec succès.");
         return "redirect:/festival/utilisateurs/liste";
     }
 
