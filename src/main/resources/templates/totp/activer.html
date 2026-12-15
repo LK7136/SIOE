@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::content})}">
+<head>
+    <title>Double authentification</title>
+</head>
+<body>
+<div th:fragment="content">
+    <div class="hm-card">
+        <div class="hm-card-header">
+            <div>
+                <div class="hm-tag">Sécurité</div>
+                <div class="hm-card-title">🔐 Double authentification (Google Authenticator)</div>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+            <div th:if="${erreur}" class="alert alert-danger" th:text="${erreur}"></div>
+
+            <!-- Message pour ADMIN et ORGANISATEUR -->
+            <div th:if="${obligatoire and !totpActif}" class="alert alert-warning">
+                🔒 La double authentification est <strong>obligatoire</strong> pour votre rôle.
+                Activez-la pour accéder au site.
+            </div>
+
+            <!-- Cas 1 : déjà activée -->
+            <div th:if="${totpActif}">
+                <p>✅ La double authentification est <strong>activée</strong> sur votre compte.
+                    À chaque connexion, le code de votre application vous sera demandé.</p>
+
+                <p th:if="${obligatoire}" style="font-size:.9rem;">
+                    Elle est obligatoire pour votre rôle et ne peut pas être désactivée.
+                    En cas de perte du téléphone, contactez un administrateur.
+                </p>
+
+                <form th:unless="${obligatoire}" th:action="@{/totp/desactiver}" method="post" style="max-width:350px;">
+                    <label for="codeDesactiver" class="form-label fw-bold">Code actuel pour désactiver</label>
+                    <input type="text" id="codeDesactiver" name="code" class="form-control mb-3"
+                           inputmode="numeric" maxlength="6" placeholder="123456" required autocomplete="off">
+                    <button type="submit" class="btn btn-outline-danger">Désactiver</button>
+                </form>
+            </div>
+
+            <!-- Cas 2 : pas encore activée -->
+            <div th:unless="${totpActif}">
+                <p><strong>1.</strong> Installez <strong>Google Authenticator</strong> sur votre téléphone.</p>
+                <p><strong>2.</strong> Dans l'application, appuyez sur <strong>+</strong>, puis scannez ce QR code :</p>
+
+                <img th:if="${qrCode}" th:src="${qrCode}" alt="QR code"
+                     style="width:200px; height:200px; background:white; padding:8px; border-radius:8px;">
+
+                <p class="mt-2" style="font-size:.85rem;">
+                    Impossible de scanner ? Saisissez cette clé à la main :
+                    <code th:text="${secret}">ABCDEF</code>
+                </p>
+
+                <p><strong>3.</strong> Tapez le code à 6 chiffres affiché par l'application :</p>
+                <form th:action="@{/totp/activer}" method="post" style="max-width:350px;">
+                    <input type="text" name="code" class="form-control mb-3"
+                           inputmode="numeric" maxlength="6" placeholder="123456" required autocomplete="off">
+                    <button type="submit" class="hm-btn-primary" style="border:none;">Activer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
