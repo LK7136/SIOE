@@ -76,6 +76,7 @@
           <td>
             <span th:if="${u.actif != null and u.actif}" class="hm-pill">Actif</span>
             <span th:unless="${u.actif != null and u.actif}" class="hm-pill" style="opacity:0.5;">Inactif</span>
+            <span th:if="${u.totpActif != null and u.totpActif}" class="hm-pill" title="Double authentification activée">🔐 2FA</span>
           </td>
           <td th:text="${u.dateCreation != null ? #dates.format(u.dateCreation, 'dd/MM/yyyy') : '-'}"></td>
           <td>
@@ -106,6 +107,17 @@
                style="color: #e74c3c;">
               🗑️ supprimer
             </a>
+            <!-- Double authentification : l'admin peut la désactiver (téléphone perdu) -->
+            <form th:if="${u.totpActif != null and u.totpActif}"
+                  th:action="@{/festival/utilisateurs/{id}/reinitialiser-totp(id=${u.id})}" method="post"
+                  style="display:inline; margin:0;"
+                  onsubmit="return confirm('Désactiver la double authentification de ce compte ?')">
+              &nbsp;|&nbsp;
+              <button type="submit" class="hm-link-site"
+                      style="background:none; border:none; padding:0; color:#f39c12; cursor:pointer;">
+                🔓 réinitialiser 2FA
+              </button>
+            </form>
           </td>
         </tr>
         </tbody>
