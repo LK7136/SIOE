@@ -1,0 +1,181 @@
+/* =====================================================================
+   Liste des concerts — tableau regroupé par jour (maquette A)
+   Couleurs via les variables --hm-* de backoffice.css (thème sombre et clair).
+   ===================================================================== */
+
+.lc-page {
+    --lc-bord: rgba(148, 163, 184, 0.22);
+    --lc-bord-champ: rgba(148, 163, 184, 0.45);
+    --lc-fond-jour: color-mix(in srgb, var(--hm-bg-soft) 80%, #1e293b);
+    --lc-actif: #2563eb;
+    --lc-alerte: #fbbf24;
+    --lc-grave: #f87171;
+}
+.theme-clair .lc-page {
+    --lc-fond-jour: #f1f5f9;
+    --lc-alerte: #b45309;
+    --lc-grave: #b91c1c;
+}
+
+.lc-discret { color: var(--hm-text-muted); font-size: .85rem; }
+
+/* Résumé sous le titre */
+.lc-resume {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin-top: .3rem;
+    font-size: .92rem;
+    color: var(--hm-text-muted);
+}
+.lc-resume a { text-decoration: none; }
+.lc-resume a:hover { text-decoration: underline; }
+.lc-resume-alerte { color: var(--lc-alerte); }
+.lc-resume-sans-groupe { color: var(--hm-accent-light); }
+
+/* ---------- Barre de filtres ---------- */
+.lc-filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--lc-bord);
+    border-bottom: 1px solid var(--lc-bord);
+}
+.lc-recherche { flex: 1 1 260px; max-width: 380px; }
+.lc-page .form-control,
+.lc-page .form-select,
+.lc-page .input-group-text {
+    background-color: var(--hm-bg);
+    color: var(--hm-text);
+    border-color: var(--lc-bord-champ);
+}
+.lc-page .form-control::placeholder { color: var(--hm-text-muted); opacity: 1; }
+.theme-sombre .lc-page { color-scheme: dark; }
+
+.lc-pastilles { display: flex; flex-wrap: wrap; gap: .4rem; }
+.lc-pastille {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-height: 38px;
+    padding: .3rem .85rem;
+    border: 1px solid var(--lc-bord-champ);
+    border-radius: 999px;
+    background: var(--hm-bg);
+    color: var(--hm-text);
+    font-size: .88rem;
+    cursor: pointer;
+    user-select: none;
+}
+.lc-pastille:hover { border-color: var(--hm-accent-light); }
+.btn-check:checked + .lc-pastille {
+    border-color: var(--lc-actif);
+    background: color-mix(in srgb, var(--lc-actif) 22%, var(--hm-bg));
+}
+.btn-check:focus-visible + .lc-pastille { outline: 2px solid var(--hm-accent-light); outline-offset: 2px; }
+
+.lc-taille { display: flex; align-items: center; gap: .5rem; margin-left: auto; font-size: .9rem; color: var(--hm-text); }
+.lc-taille .form-select { width: auto; }
+.lc-reinitialiser { font-size: .9rem; text-decoration: none; color: var(--hm-accent-light); }
+
+/* Pastilles de couleur des scènes (6 couleurs réutilisées dans l'ordre des scènes) */
+.lc-point { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .4rem; flex: none; }
+.lc-couleur-0 { background: #60a5fa; }
+.lc-couleur-1 { background: #c4b5fd; }
+.lc-couleur-2 { background: #fb923c; }
+.lc-couleur-3 { background: #34d399; }
+.lc-couleur-4 { background: #f472b6; }
+.lc-couleur-5 { background: #facc15; }
+
+/* ---------- Tableau ---------- */
+.lc-table {
+    width: 100%;
+    min-width: 880px;
+    border-collapse: collapse;
+    color: var(--hm-text);
+    font-size: .95rem;
+}
+.lc-table thead th {
+    padding: .8rem 1rem;
+    font-size: .82rem;
+    font-weight: 500;
+    color: var(--hm-text-muted);
+    text-align: left;
+    white-space: nowrap;
+}
+.lc-groupe { min-width: 240px; }
+.lc-table td { padding: .75rem 1rem; vertical-align: top; border-bottom: 1px solid var(--lc-bord); }
+.lc-table td:first-child, .lc-table thead th:first-child, .lc-jour th { padding-left: 1.5rem; }
+.lc-table td:last-child, .lc-table thead th:last-child { padding-right: 1.5rem; }
+
+.lc-jour th {
+    padding: .65rem 1rem;
+    background: var(--lc-fond-jour);
+    border-top: 1px solid var(--lc-bord);
+    border-bottom: 1px solid var(--lc-bord);
+    font-weight: 600;
+    font-size: .92rem;
+    text-align: left;
+}
+.lc-jour-nombre { font-weight: 400; color: var(--hm-text-muted); }
+
+.lc-horaire { white-space: nowrap; }
+.lc-horaire-principal { font-weight: 600; font-variant-numeric: tabular-nums; }
+.lc-horaire-secondaire { min-width: 120px; font-variant-numeric: tabular-nums; color: var(--hm-text); }
+
+.lc-ligne--grave td { background: color-mix(in srgb, var(--lc-grave) 8%, transparent); }
+
+.lc-choisir-groupe {
+    display: inline-block;
+    padding: .2rem .6rem;
+    border: 1px dashed var(--lc-alerte);
+    border-radius: 8px;
+    color: var(--lc-alerte);
+    font-size: .88rem;
+    text-decoration: none;
+}
+.lc-choisir-groupe:hover { background: color-mix(in srgb, var(--lc-alerte) 12%, transparent); color: var(--lc-alerte); }
+
+.lc-alertes { list-style: none; margin: .35rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+.lc-alertes li { display: flex; gap: .4rem; align-items: baseline; font-size: .82rem; color: var(--lc-alerte); }
+.lc-alertes li.lc-alerte--grave { color: var(--lc-grave); font-weight: 500; }
+
+.lc-statut {
+    display: inline-block;
+    padding: .15rem .65rem;
+    border: 1px solid color-mix(in srgb, var(--hm-accent-light) 55%, transparent);
+    border-radius: 999px;
+    font-size: .8rem;
+    color: var(--hm-text);
+    white-space: nowrap;
+}
+.lc-statut--annule { border-color: #e74c3c; background: #e74c3c; color: #fff; }
+
+.lc-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--lc-bord-champ);
+    border-radius: 8px;
+    color: var(--hm-text);
+    text-decoration: none;
+}
+.lc-action + .lc-action { margin-left: .35rem; }
+.lc-action:hover { border-color: var(--hm-accent-light); color: var(--hm-accent-light); }
+.lc-action--supprimer { color: var(--lc-grave); border-color: color-mix(in srgb, var(--lc-grave) 45%, transparent); }
+.lc-action--supprimer:hover { border-color: var(--lc-grave); color: var(--lc-grave); }
+
+.lc-vide { padding: 2.5rem; text-align: center; color: var(--hm-text-muted); }
+
+.lc-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+}

@@ -23,6 +23,11 @@ public interface ConcertRepository extends JpaRepository<Concert, Long> {
 
     List<Concert> findAllByOrderByIdAsc();
 
+    // liste des concerts : tous les concerts avec leur scène et leur groupe en une seule requête
+    // (le tri par date puis par scène est fait dans ConcertListeService)
+    @Query("SELECT c FROM Concert c LEFT JOIN FETCH c.scene LEFT JOIN FETCH c.groupe")
+    List<Concert> findAllAvecSceneEtGroupe();
+
     List<Concert> findByGroupeId(Long groupeId);
 
     // trouver des concerts sans groupe ou annulés ou déjà assignés à ce groupe
