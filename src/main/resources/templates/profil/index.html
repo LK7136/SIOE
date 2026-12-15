@@ -236,6 +236,28 @@
         </div>
     </form>
 
+    <!-- Double authentification (TOTP) -->
+    <div class="hm-profil-panel mt-4">
+        <h5 class="hm-profil-panel-title">
+            <span class="hm-profil-title-icon">🔐</span>
+            <span>Double authentification</span>
+        </h5>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <span th:if="${utilisateur.totpActif != null and utilisateur.totpActif}">
+                    ✅ Activée : un code Google Authenticator est demandé à chaque connexion.
+                </span>
+                <span th:unless="${utilisateur.totpActif != null and utilisateur.totpActif}">
+                    ❌ Désactivée : seul le mot de passe protège votre compte.
+                </span>
+            </div>
+            <a th:href="@{/totp}" class="hm-btn-primary">
+                <span>🔐</span>
+                <span th:text="${utilisateur.totpActif != null and utilisateur.totpActif} ? 'Gérer' : 'Activer'">Activer</span>
+            </a>
+        </div>
+    </div>
+
     <script th:src="@{/js/profil.js}"></script>
 </div>
 </body>

@@ -55,6 +55,13 @@
             <artifactId>flyway-core</artifactId>
         </dependency>
 
+        <!-- TOTP : codes à 6 chiffres compatibles Google Authenticator + QR code -->
+        <dependency>
+            <groupId>dev.samstevens.totp</groupId>
+            <artifactId>totp</artifactId>
+            <version>1.7.1</version>
+        </dependency>
+
         <!-- Tests : JUnit 5 + Mockito + MockMvc (uniquement pour les tests) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
