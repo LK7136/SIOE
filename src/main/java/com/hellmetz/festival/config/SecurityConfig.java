@@ -63,6 +63,9 @@ public class SecurityConfig {
                         // endpoints internes du back-office (AJAX) : création de rôles réservée à l'admin
                         .requestMatchers(HttpMethod.POST, "/interne/roles").hasRole("ADMIN")
 
+                        // seul l'admin accede a l'inscription
+                        .requestMatchers("/register").hasRole("ADMIN")
+
                         // endpoints internes du dashboard : mêmes règles que l'écran (utilisateur connecté)
                         .requestMatchers("/interne/dashboard/**").authenticated()
 
