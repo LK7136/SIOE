@@ -1,8 +1,10 @@
-# HellMetz Festival
+# SIOE — Système d'Information pour l'Organisation d'Événements
 
 ## Objectif
 
-**HellMetz Festival** est le fil rouge pluri-technologique du BTS SIO SLAM. Il permet d’aborder progressivement toutes les compétences de la formation, de l’intégration web jusqu’à l’architecture logicielle avancée avec API, mobile et intelligence artificielle. Vous allez concevoir et développer la plateforme officielle d’un grand festival de Metal à Metz : gestion des groupes, des concerts, de la logistique et des ressources humaines, communication avec les festivaliers, et assistant IA. Le projet est découpé en quatre grandes phases, qui couvrent toute la formation.
+**SIOE** (anciennement *HellMetz Festival*) est le fil rouge pluri-technologique du BTS SIO SLAM. Il permet d’aborder progressivement toutes les compétences de la formation, de l’intégration web jusqu’à l’architecture logicielle avancée avec API, mobile et intelligence artificielle. Vous allez concevoir et développer la plateforme officielle de gestion d’un grand festival : gestion des groupes, des concerts, de la logistique et des ressources humaines, communication avec les festivaliers, et assistant IA. Le projet est découpé en quatre grandes phases, qui couvrent toute la formation.
+
+> **Note sur le nommage (SIOE / HellMetz) :** Le projet porte officiellement le nom **SIOE** (*Système d'Information pour l'Organisation d'Événements*) et le nom affiché dans l'interface est paramétrable dans l'application. Pour éviter de casser les imports et tests existants, les packages Java historiques (`com.hellmetz.festival`) et la classe principale `HellMetzApplication` sont conservés dans le code source.
 
 ## Table des matières
 
@@ -16,7 +18,6 @@
 - [Connexion à la base de données](#connexion-base)
 - [Prérequis](#prerequis)
 - [Lancer l’application](#lancer)
-- [URLs utiles](#urls-utiles)
 - [Bonus](#bonus)
 - [Règles Git](#regles-git)
 - [Sécurité et keystore](#securite-keystore)
@@ -26,7 +27,7 @@
 
 ## Versions
 
-Tableau à compléter au fil du projet. Indiquez la version, la date et ce que la mise à jour apporte. Les lignes ci-dessous sont des exemples à remplacer, et non des versions réelles.
+Tableau à compléter au fil du projet. Indiquez la version, la date et ce que la mise à jour apporte.
 
 <table>
 <thead>
@@ -35,7 +36,6 @@ Tableau à compléter au fil du projet. Indiquez la version, la date et ce que l
 <th>Date</th>
 <th>Changements</th>
 </tr>
-<thead>
 </thead>
 <tbody>
 <tr>
@@ -48,8 +48,6 @@ Tableau à compléter au fil du projet. Indiquez la version, la date et ce que l
 </ul>
 </td>
 </tr>
-</thead>
-<tbody>
 <tr>
 <td>v2.4.5</td>
 <td>01/12/2026</td>
@@ -177,9 +175,9 @@ Tableau à compléter au fil du projet. Indiquez la version, la date et ce que l
 | Phase | Livrable | Compétences clés |
 |-------|----------|------------------|
 | 1 | Site statique | HTML/CSS/JS, Docker, Git |
-| 2 | Backoffice organisateurs | Java Web, MVC, PostgreSQL, Sécurité |
+| 2 | Backoffice organisateurs | Spring Boot, Spring MVC, PostgreSQL, Spring Security |
 | 3 | API REST + App mobile | REST, Swagger, Flutter, JSON |
-| 4 | HellBot IA + Optimisation | IA, Redis, DevOps |
+| 4 | Assistant IA + Optimisation | IA, Redis, DevOps |
 
 <a id="structure-du-projet"></a>
 
@@ -187,231 +185,26 @@ Tableau à compléter au fil du projet. Indiquez la version, la date et ce que l
 
 ```text
 src/
-├── main/
-│   ├── java/
-│   │   └── com.hellmetz.festival/
-│   │       ├── config/              → Configuration Spring
-│   │       ├── controller/          → Contrôleurs web
-│   │       ├── dashboard/           → Logique dashboard
-│   │       ├── model/               → Entités / classes métiers
-│   │       ├── parametre/           → Gestion des paramètres
-│   │       ├── repository/          → Accès base de données (JPA)
-│   │       ├── security/            → Sécurité (Spring Security)
-│   │       ├── service/             → Couche métier
-│   │       └── HellMetzApplication  → Point d’entrée Spring Boot
-│   ├── META-INF/
-│   └── resources/
-│       ├── assets/
-│       ├── db/
-│       │   └── migration/           → Scripts de migration SQL
-│       ├── static/                  → Fichiers statiques (CSS, JS, images…)
-│       │   ├── css/
-│       │   ├── documents/
-│       │   │   └── plans/
-│       │   ├── fonts/
-│       │   ├── images/
-│       │   ├── js/
-│       │   └── video/
-│       ├── templates/               → Vues Thymeleaf
-│       │   ├── artiste/
-│       │   ├── concert/
-│       │   ├── dashboard/
-│       │   ├── error/
-│       │   ├── groupe/
-│       │   ├── parametre/
-│       │   ├── scene/
-│       │   ├── utilisateur/
-│       │   ├── dashboard.html
-│       │   ├── layout.html
-│       │   ├── login.html
-│       │   ├── menu.html
-│       │   └── register.html
-│       ├── application.properties
-│       ├── hellmetz-keystore.p12
-│       └── logback-spring.xml
-└── WEB-INF/
-```
-
-<a id="travail-demande"></a>
-
-### Travail demandé
-
-<a id="etape-1"></a>
-
-#### Étape 1 — Frontoffice : créer la landing page HellMetz
-
-Le fichier à modifier :
-
-```text
-src/main/webapp/frontoffice/index.html
-```
-
-Travail à réaliser :
-
-- intégrer le template Bootstrap fourni par l’enseignant ;
-- ajouter un logo HellMetz ;
-- créer une section line-up avec :
-  - la photo du groupe ;
-  - le nom du groupe ;
-  - le style ;
-  - un petit texte descriptif ;
-- ajouter un compte à rebours JavaScript jusqu’à la date du festival ;
-- ajouter un formulaire de contact (HTML uniquement) ;
-- organiser la page en sections propres et lisibles.
-
-<a id="etape-2"></a>
-
-
-#### Compléter le CRUD (à rendre)
-
-Vous devez coder les trois opérations suivantes.
-
-##### 3.1 Formulaire groupe (affichage)
-
-Créer une servlet :
-
-```text
-GroupeFormServlet (GET)
-```
-
-Elle affiche un formulaire (JSP) permettant d’ajouter ou de modifier un groupe.
-
-##### 3.2 Enregistrement (POST)
-
-Créer une servlet :
-
-```text
-GroupeFormServlet (POST)
-```
-
-Elle appelle :
-
-- `dao.insert(groupe)` si l’ID est vide ;
-- `dao.update(groupe)` si l’ID est présent.
-
-##### 3.3 Suppression d’un groupe
-
-Servlet :
-
-```text
-GroupeDeleteServlet
-```
-
-Elle supprime un groupe via son ID, puis redirige vers `/backoffice/groupes`.
-
-<a id="connexion-base"></a>
-
-### Connexion à la base de données
-
-La configuration se trouve dans :
-
-```text
-src/main/resources/application.properties
-```
-
-Elle contient :
-
-```properties
-db.url = jdbc:postgresql://localhost:5432/hellmetz
-db.user = hellmetz_user
-db.password = **********
-```
-
-Ne modifiez pas ces valeurs : elles sont définies par l’enseignant.
-
-<a id="prerequis"></a>
-
-### Prérequis
-
-- **Tomcat 11** (Jakarta EE 10). Téléchargement : <https://tomcat.apache.org/>
-- **PostgreSQL** installé. Base : `hellmetz`
-- **Java 17+**
-- **IntelliJ IDEA** Ultimate (ou Community + plugin payara/tomcat)
-
-<a id="lancer"></a>
-
-### Lancer l’application
-
-1. Dans IntelliJ : **Add Configuration**, puis **Tomcat**.
-2. Déployer l’artifact `web-hellmetz:war exploded`.
-3. Définir le context path : `/hellmetz`.
-4. Lancer avec **Run**.
-
-<a id="bonus"></a>
-
-### Bonus
-
-Si vous avez terminé le CRUD :
-
-- ajouter l’upload d’image pour les groupes ;
-- ajouter la recherche et le filtrage des groupes ;
-- intégrer Bootstrap au backoffice ;
-- ajouter une pagination (10 groupes/page) ;
-- ajouter les entités Scènes, Concerts et Matériel ;
-- réaliser l’API REST (plus tard dans le cursus).
-
-<a id="regles-git"></a>
-
-### Règles Git
-
-Pour récupérer les mises à jour du squelette :
-
-```bash
-git pull
-```
-
-Ne faites jamais :
-
-```bash
-git push
-```
-
-Ce dépôt est en lecture seule. Pour travailler dans votre propre dépôt :
-
-- forkez ce projet ;
-- ou créez votre propre dépôt à partir de ce squelette.
-
-<a id="securite-keystore"></a>
-
-### Sécurité et keystore
-
-Le fichier `keystore` n’est plus inclus dans le dépôt, pour des raisons de sécurité.
-
-Pour générer votre propre fichier localement :
-
-```bash
-keytool -genkey -v -keystore my-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-alias
-```
----
-## 🧭 Back-office et API : qui fait quoi
-
-### Le back-office (cette application)
-
-Application Spring Boot / Thymeleaf pour les organisateurs du festival.
-Elle sert des **pages HTML** et ne contient que ce qui sert à ses propres écrans.
-
-Deux endpoints JSON existent, appelés en AJAX par les pages du back-office. Ils sont **internes** (ce ne sont pas des API publiques) et regroupés sous `/interne/**`.
-
-| Endpoint | Appelé par | Rôle requis | Réponses |
-|---|---|---|---|
-| `POST /interne/roles` | modale « Créer un nouveau rôle » (`register.html`) | `ADMIN` | 201 `{idRole, libelle}` ; 400, 409 ou 500 `{erreur}` |
-| `POST /interne/dashboard/disposition` | bouton « Enregistrer » du tableau de bord (`dashboard.html`) | utilisateur connecté | 204 ; 400, 413 ou 500 `{erreur}` |
-
-Règles communes : protégés par CSRF, mêmes règles d'accès que les écrans (voir `SecurityConfig`), erreurs au format JSON `{"erreur": "message"}`, actions journalisées.
-
-### L'API REST (phase 3)
-
-L'API pour l'application mobile (`/api/concerts`, `/api/points-interets`, `/api/groupes`) est distincte du back-office. 
-Le back-office ne contient aucun `@RestController` d'API : tout endpoint JSON conservé ici est interne et listé ci-dessus.
-
-# 📬 Besoin d’aide ?
-
-<a id="aide"></a>
-
-### Besoin d’aide ?
-
-Le projet est progressif : les difficultés sont normales. Posez vos questions en cours ou sur Discord.
-
-Bonne chance, et bon développement ! 🤘🔥
-
-**HellMetz vous attend.**
+└── main/
+    ├── java/
+    │   └── com/hellmetz/festival/        → Package historique conservé (projet SIOE)
+    │       ├── concert/
+    │       ├── config/
+    │       ├── controller/
+    │       ├── dashboard/
+    │       ├── model/
+    │       ├── parametre/
+    │       ├── planning/
+    │       ├── repository/
+    │       ├── security/
+    │       ├── service/
+    │       └── HellMetzApplication.java
+    └── resources/
+        ├── assets/
+        ├── db/
+        │   └── migration/               → Scripts SQL et migrations
+        ├── static/                      → Fichiers statiques (CSS, JS, images, plans…)
+        ├── templates/                   → Vues Thymeleaf
+        ├── application.properties
+        ├── application.properties.example
+        └── logback-spring.xml
