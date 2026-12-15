@@ -4,15 +4,25 @@ import com.hellmetz.festival.model.Utilisateur;
 import com.hellmetz.festival.repository.UtilisateurRepository;
 import com.hellmetz.festival.security.UtilisateurDetails;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.core.session.SessionInformation;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.context.annotation.Lazy;
 
+import java.io.IOException;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -30,6 +40,7 @@ public class UtilisateurDetailService implements UserDetailsService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
 
     /**
      * Appele par Spring Security lors de la connexion.
@@ -102,6 +113,34 @@ public class UtilisateurDetailService implements UserDetailsService {
         utilisateurRepository.deleteById(id);
     }
 
+    public void enregistrerPhoto(Utilisateur utilisateur, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return;
+        }
+        try {
+            String original = file.getOriginalFilename();
+            String extension = ".png";
+            if (original != null && original.contains(".")) {
+                extension = original.substring(original.lastIndexOf('.')).toLowerCase(Locale.ROOT);
+            }
+            utilisateur.setUrlPhoto("user_" + UUID.randomUUID().toString().substring(0, 8) + extension);
+            String contentType = file.getContentType();
+            if (contentType == null || contentType.isBlank()) {
+                contentType = "image/png";
+            }
+            utilisateur.setPhotoContentType(contentType);
+            utilisateur.setContenuPhoto(file.getBytes());
+        } catch (IOException e) {
+            throw new RuntimeException("Erreur lors de l'enregistrement de la photo", e);
+        }
+    }
+
+    public void supprimerPhoto(Utilisateur utilisateur) {
+        utilisateur.setUrlPhoto(null);
+        utilisateur.setPhotoContentType(null);
+        utilisateur.setContenuPhoto(null);
+    }
+
     @Transactional(readOnly = true)
     public boolean isAdmin(Utilisateur utilisateur) {
         if (utilisateur.getRoles() == null) return false;
@@ -109,6 +148,42 @@ public class UtilisateurDetailService implements UserDetailsService {
                 .anyMatch(role -> "ADMIN".equals(role.getCodeRole()));
     }
 
+    @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
+    @Autowired
+    @Lazy
+    private SessionRegistry sessionRegistry;
+
+    public long compterAdminsActifs() {
+        return utilisateurRepository.countDistinctByRoles_CodeRoleAndActifTrue("ADMIN");
+    }
+
+    @Transactional(readOnly = true)
+    public boolean estUniqueAdminActif(Utilisateur utilisateur) {
+        return isAdmin(utilisateur)
+                && Boolean.TRUE.equals(utilisateur.getActif())
+                && compterAdminsActifs() <= 1;
+    }
+
+    public void expirerSessionsUtilisateur(Long utilisateurId) {
+        if (utilisateurId == null) return;
+
+        for (Object principal : sessionRegistry.getAllPrincipals()) {
+            if (principal instanceof UtilisateurDetails details
+                    && details.getUtilisateur().getId().equals(utilisateurId)) {
+                for (SessionInformation session : sessionRegistry.getAllSessions(principal, false)) {
+                    session.expireNow();
+                }
+            }
+        }
+    }
     @Transactional(readOnly = true)
     public List<String> getCodesRoles(Utilisateur utilisateur) {
         return utilisateur.getRoles().stream()

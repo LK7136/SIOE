@@ -35,6 +35,12 @@ public class Groupe {
     @Column(name = "url_logo")
     private String urlLogo;
 
+    @Column(name = "contenu_logo")
+    private byte[] contenuLogo;
+
+    @Column(name = "logo_content_type", length = 100)
+    private String logoContentType;
+
     @Column(name = "site_web")
     private String siteWeb;
 
@@ -104,6 +110,16 @@ public class Groupe {
 
     public String getUrlLogo() { return urlLogo; }
     public void setUrlLogo(String urlLogo) { this.urlLogo = urlLogo; }
+
+    public byte[] getContenuLogo() { return contenuLogo; }
+    public void setContenuLogo(byte[] contenuLogo) { this.contenuLogo = contenuLogo; }
+
+    public String getLogoContentType() { return logoContentType; }
+    public void setLogoContentType(String logoContentType) { this.logoContentType = logoContentType; }
+
+    public boolean hasLogo() {
+        return contenuLogo != null && contenuLogo.length > 0;
+    }
 
     public String getSiteWeb() { return siteWeb; }
     public void setSiteWeb(String siteWeb) { this.siteWeb = siteWeb; }

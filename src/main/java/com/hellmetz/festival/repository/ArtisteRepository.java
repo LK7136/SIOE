@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -23,5 +24,8 @@ public interface ArtisteRepository extends JpaRepository<Artiste, Long> {
 
     // Récupère uniquement les artistes sans groupe
     Page<Artiste> findByGroupeIsNull(Pageable pageable);
+
+    // planning : membres d'une liste de groupes (en une seule requête)
+    List<Artiste> findByGroupeIdIn(Collection<Long> groupeIds);
 
 }

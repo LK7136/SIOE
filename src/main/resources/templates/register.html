@@ -70,7 +70,8 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 
-    <form method="post" th:action="@{/register}">
+    <form method="post" th:action="@{/register}" enctype="multipart/form-data">
+        <input type="hidden" name="supprimerPhoto" id="supprimer_photo" value="false">
         <div class="row g-4">
 
             <!-- ── SECTION 1 : Informations personnelles ── -->
@@ -80,21 +81,40 @@
                         <i class="bi bi-person-fill me-2"></i>Informations personnelles
                     </div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-sm-6">
-                                <label class="form-label titrecard">Nom</label>
-                                <input type="text" class="form-control" name="nom" placeholder="Votre nom" required>
+                        <div class="row g-3 align-items-start">
+                            <div class="col-auto text-center">
+                                <label for="photoFile" class="mb-0" style="cursor:pointer; display:inline-block;">
+                                    <img id="preview"
+                                         th:src="@{/images/artistes/defaultAvatar.png}"
+                                         alt="Photo de profil"
+                                         style="width:120px; height:120px; border-radius:50%; object-fit:cover; border:2px solid #dee2e6;">
+                                </label>
+                                <input type="file" id="photoFile" name="photoFile" accept="image/*" style="display:none;">
+                                <div id="containerBtnSupprimer" style="margin-top:6px; display:none;">
+                                    <button type="button" id="btnSupprimerPhoto" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-trash me-1"></i>Supprimer
+                                    </button>
+                                </div>
+                                <div class="form-text mt-1">Photo optionnelle</div>
                             </div>
-                            <div class="col-sm-6">
-                                <label class="form-label titrecard">Prénom</label>
-                                <input type="text" class="form-control" name="prenom" placeholder="Votre prénom" required>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label titrecard">Adresse email</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                                    <input type="email" class="form-control" name="email"
-                                           placeholder="votre-email@email.fr" required>
+                            <div class="col">
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <label class="form-label titrecard">Nom</label>
+                                        <input type="text" class="form-control" name="nom" placeholder="Votre nom" required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label titrecard">Prénom</label>
+                                        <input type="text" class="form-control" name="prenom" placeholder="Votre prénom" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label titrecard">Adresse email</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                            <input type="email" class="form-control" name="email"
+                                                   placeholder="votre-email@email.fr" required>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -214,7 +234,7 @@
 
 <!-- ═══════════════════════════════════════════════════════
      MODALE — Créer un nouveau rôle
-     Nécessite côté Spring Boot : POST /roles → { idRole, libelle }
+          Nécessite côté Spring Boot : POST /interne/roles → { idRole, libelle }
 ═══════════════════════════════════════════════════════ -->
 <div class="modal fade" id="modalCreerRole" tabindex="-1"
      aria-labelledby="modalCreerRoleLabel" aria-hidden="true"
@@ -257,7 +277,7 @@
     </div>
 </div>
 
-
+<script th:src="@{/js/bootstrap.min.js}"></script>
 <script th:inline="javascript">
     /*<![CDATA[*/
     var permissionsParRole = /*[[${permissionsParRole}]]*/ {};
@@ -372,17 +392,22 @@
 
         /* Endpoint attendu → POST /roles, corps : { libelle: "..." }
            Réponse attendue  → { idRole: 42, libelle: "Organisateur" }       */
-        fetch(/*[[@{/roles}]]*/ '/roles', {
+
+        fetch(/*[[@{/interne/roles}]]*/ '/interne/roles', {
             method : 'POST',
             headers: headers,
             body   : JSON.stringify({ libelle: libelle })
         })
             .then(function(resp) {
-                if (!resp.ok) return resp.text().then(function(t) {
-                    throw new Error(t || 'Erreur serveur ' + resp.status);
+                if (resp.ok) return resp.json();
+                if (resp.status === 403) throw new Error('Action réservée aux administrateurs.');
+                return resp.json().then(function(j) {
+                    throw new Error(j.erreur || 'Erreur serveur ' + resp.status);
+                }, function() {
+                    throw new Error('Erreur serveur ' + resp.status);
                 });
-                return resp.json();
             })
+
             .then(function(role) {
                 /* Insérer la nouvelle option juste avant "➕ Créer un nouveau rôle..." */
                 var select  = document.getElementById('selectRole');
@@ -409,6 +434,30 @@
                 btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Créer le rôle';
             });
     });
+
+    /* ── Aperçu photo de profil ── */
+    var defaultAvatarUrl = /*[[@{/images/artistes/defaultAvatar.png}]]*/ '';
+    var containerBtn = document.getElementById('containerBtnSupprimer');
+    var inputPhoto = document.getElementById('photoFile');
+    if (inputPhoto) {
+        inputPhoto.addEventListener('change', function(e) {
+            var file = e.target.files[0];
+            if (file) {
+                document.getElementById('preview').src = URL.createObjectURL(file);
+                document.getElementById('supprimer_photo').value = 'false';
+                if (containerBtn) containerBtn.style.display = 'block';
+            }
+        });
+    }
+    var btnSuppr = document.getElementById('btnSupprimerPhoto');
+    if (btnSuppr) {
+        btnSuppr.addEventListener('click', function() {
+            document.getElementById('preview').src = defaultAvatarUrl;
+            inputPhoto.value = '';
+            document.getElementById('supprimer_photo').value = 'true';
+            if (containerBtn) containerBtn.style.display = 'none';
+        });
+    }
 
     /* ── Init ── */
     updateUI();
