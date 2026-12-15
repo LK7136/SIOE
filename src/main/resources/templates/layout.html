@@ -37,16 +37,20 @@
 
     <aside id="sidebar" class="backoffice-sidebar hm-sidebar">
         <script>
-            if (localStorage.getItem('sidebar-collapsed') === 'true') {
+            if (localStorage.getItem('sidebar-collapsed') === 'true'
+                && !window.matchMedia('(max-width: 768px)').matches) {
                 document.getElementById('sidebar').classList.add('collapsed');
             }
         </script>
         <div th:replace="~{menu :: menu}"></div>
     </aside>
 
+    <div id="sidebarBackdrop" class="hm-backdrop"></div>
+
     <main class="backoffice-main main-content">
-        <header class="backoffice-header"
-                style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
+        <header class="backoffice-header">
+            <button type="button" id="openSidebarBtn" class="hm-burger"
+                    aria-label="Ouvrir le menu" aria-controls="sidebar">☰</button>
             <div>
                 <h1 th:text="${pageTitle != null ? appNom + ' - ' + pageTitle : appNom}">Backoffice</h1>
                 <p class="subtitle">Interface d'administration du festival (groupes, concerts, logistique…)</p>
@@ -166,17 +170,57 @@
 <script th:src="@{/js/profil.js}"></script>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const sidebar = document.getElementById('sidebar');
+    document.addEventListener("DOMContentLoaded", function () {
+        const sidebar   = document.getElementById('sidebar');
         const toggleBtn = document.getElementById('toggleSidebarBtn');
+        const openBtn   = document.getElementById('openSidebarBtn');
+        const backdrop  = document.getElementById('sidebarBackdrop');
+        const mobile    = window.matchMedia('(max-width: 768px)');
+        if (!sidebar) return;
 
-        if (toggleBtn && sidebar) {
-            toggleBtn.addEventListener('click', function() {
-                sidebar.classList.toggle('collapsed');
-                const isCollapsed = sidebar.classList.contains('collapsed');
-                localStorage.setItem('sidebar-collapsed', isCollapsed);
+        function fermerDrawer() {
+            sidebar.classList.remove('open');
+            if (backdrop) backdrop.classList.remove('show');
+            if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function ouvrirDrawer() {
+            sidebar.classList.add('open');
+            if (backdrop) backdrop.classList.add('show');
+            if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+        }
+
+        // Applique le bon état quand on passe de mobile à desktop (et inversement)
+        function appliquerEtat() {
+            if (mobile.matches) {
+                sidebar.classList.remove('collapsed');
+            } else {
+                fermerDrawer();
+                sidebar.classList.toggle('collapsed',
+                    localStorage.getItem('sidebar-collapsed') === 'true');
+            }
+        }
+        mobile.addEventListener('change', appliquerEtat);
+        appliquerEtat();
+
+        // ☰ dans la sidebar : replie sur desktop, ferme le drawer sur mobile
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function () {
+                if (mobile.matches) {
+                    fermerDrawer();
+                } else {
+                    sidebar.classList.toggle('collapsed');
+                    localStorage.setItem('sidebar-collapsed',
+                        sidebar.classList.contains('collapsed'));
+                }
             });
         }
+
+        if (openBtn) openBtn.addEventListener('click', ouvrirDrawer);
+        if (backdrop) backdrop.addEventListener('click', fermerDrawer);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') fermerDrawer();
+        });
     });
 </script>
 

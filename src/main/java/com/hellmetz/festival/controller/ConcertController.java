@@ -1,9 +1,13 @@
 package com.hellmetz.festival.controller;
 
+import com.hellmetz.festival.concert.FiltreConcerts;
+import com.hellmetz.festival.concert.LigneConcert;
 import com.hellmetz.festival.model.Concert;
 import com.hellmetz.festival.model.Edition;
 import com.hellmetz.festival.model.Groupe;
+import com.hellmetz.festival.model.Scene;
 import com.hellmetz.festival.parametre.CodesParametres;
+import com.hellmetz.festival.service.ConcertListeService;
 import com.hellmetz.festival.service.ConcertService;
 import com.hellmetz.festival.service.ConcertService.FenetreFestival;
 import com.hellmetz.festival.service.EditionService;
@@ -20,7 +24,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -40,27 +46,51 @@ public class ConcertController {
     private ParametreService parametreService;
     @Autowired
     private PaginationService paginationService; // Ticket #8 : éléments par page
+    @Autowired
+    private ConcertListeService concertListeService; // liste : tri par jour, filtres, alertes
 
     @GetMapping("/liste")
     public String listConcerts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(required = false) String taille,
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) Long scene,
+            @RequestParam(defaultValue = "false") boolean sansGroupe,
+            @RequestParam(defaultValue = "false") boolean avecAlerte,
             Model model,
             Principal principal) {
 
         // Ticket #8 : si aucune taille n'est choisie, on prend celle des paramètres
-        if (taille == null) {
+        if (taille == null || taille.isBlank()) {
             taille = paginationService.tailleParDefaut(principal);
         }
 
-        boolean tout = "tout".equalsIgnoreCase(taille);
-        Page<Concert> pageConcerts = tout
-                ? concertService.findTout()
-                : concertService.findPage(page, parseTaille(taille));
+        // Tous les concerts avec leurs alertes (un conflit peut viser un concert d'une autre page),
+        // puis filtres, pagination et regroupement par jour en mémoire
+        List<LigneConcert> toutes = concertListeService.lignes();
+        FiltreConcerts filtre = new FiltreConcerts(q, scene, sansGroupe, avecAlerte);
+        List<LigneConcert> filtrees = ConcertListeService.filtrer(toutes, filtre);
 
-        model.addAttribute("concerts", pageConcerts.getContent());
-        model.addAttribute("page", pageConcerts);
+        boolean tout = "tout".equalsIgnoreCase(taille);
+        Page<LigneConcert> pageLignes = ConcertListeService.paginer(filtrees, tout ? 0 : page,
+                tout ? Math.max(1, filtrees.size()) : parseTaille(taille));
+
+        // Couleur de pastille de chaque scène (6 couleurs, réutilisées dans l'ordre des scènes)
+        List<Scene> scenes = sceneService.findAll();
+        Map<Long, Integer> couleursScenes = new HashMap<>();
+        for (int i = 0; i < scenes.size(); i++) {
+            couleursScenes.put(scenes.get(i).getId(), i % 6);
+        }
+
+        model.addAttribute("jours", ConcertListeService.regrouperParJour(pageLignes.getContent()));
+        model.addAttribute("page", pageLignes);
         model.addAttribute("taille", taille);
+        model.addAttribute("filtre", filtre);
+        model.addAttribute("scenes", scenes);
+        model.addAttribute("couleursScenes", couleursScenes);
+        model.addAttribute("nbConcerts", toutes.size());
+        model.addAttribute("nbAlertes", toutes.stream().filter(LigneConcert::aAlerte).count());
+        model.addAttribute("nbSansGroupe", toutes.stream().filter(l -> l.concert().getGroupe() == null).count());
         model.addAttribute("pageTitle", "Concerts");
         model.addAttribute("activeMenu", "concerts");
         return "concert/list";
