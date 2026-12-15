@@ -10,6 +10,7 @@ import org.springframework.core.convert.converter.Converter;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.format.FormatterRegistry;
 import org.springframework.lang.NonNull;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -39,6 +40,15 @@ public class WebMvcConfig implements WebMvcConfigurer {
         this.editionService = editionService;
     }
 
+
+    // Double authentification : bloque les pages tant que le code TOTP n'est pas validé
+    @Override
+    public void addInterceptors(@NonNull InterceptorRegistry registry) {
+        registry.addInterceptor(new TotpInterceptor())
+                .excludePathPatterns("/totp/verifier", "/login", "/error",
+                        "/css/**", "/js/**", "/images/**", "/assets/**", "/uploads/**",
+                        "/parametres/logo", "/parametres/uploads/**");
+    }
 
     @Override
     public void addResourceHandlers(@NonNull ResourceHandlerRegistry registry) {

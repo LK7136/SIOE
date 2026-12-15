@@ -57,6 +57,13 @@ public class Utilisateur {
     @Column(name = "elements_par_page", nullable = false, columnDefinition = "integer default 10")
     private Integer elementsParPage = 10;
 
+    // TOTP (double authentification avec Google Authenticator)
+    @Column(name = "secret_totp")
+    private String secretTotp;
+
+    @Column(name = "totp_actif", nullable = false, columnDefinition = "boolean default false")
+    private Boolean totpActif = false;
+
     @Column(name = "photo_profil", length = 255)
     private String photoProfil;
 
@@ -112,6 +119,12 @@ public class Utilisateur {
     public boolean hasPhoto() {
         return contenuPhoto != null && contenuPhoto.length > 0;
     }
+
+    public String getSecretTotp() { return secretTotp; }
+    public void setSecretTotp(String secretTotp) { this.secretTotp = secretTotp; }
+
+    public Boolean getTotpActif() { return totpActif; }
+    public void setTotpActif(Boolean totpActif) { this.totpActif = totpActif; }
 
     public Integer getElementsParPage() { return elementsParPage; }
     public void setElementsParPage(Integer elementsParPage) { this.elementsParPage = elementsParPage; }

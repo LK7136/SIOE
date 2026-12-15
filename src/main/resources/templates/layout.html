@@ -105,6 +105,11 @@
                         </svg>
                         <span>Mon Profil</span>
                     </a>
+                    <!-- Double authentification (TOTP) de l'utilisateur connecté -->
+                    <a th:href="@{/totp}" class="hm-user-menu-item" role="menuitem">
+                        <span>🔐</span>
+                        <span>Double authentification</span>
+                    </a>
                     <div class="hm-user-menu-divider"></div>
                     <form th:action="@{/logout}" method="post" style="margin: 0;">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
