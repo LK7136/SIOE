@@ -3,27 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>500 - Une erreur interne est survenue</title>
+    <title th:text="${status} + ' - ' + ${titre}">Erreur</title>
 
-    <link href="/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/errorStyle.css">
-
-
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/css/errorStyle.css}" rel="stylesheet">
 </head>
 <body>
 
 <div class="container error-page d-flex align-items-center">
 
     <div class="row align-items-center w-100 g-5">
-        <h1 class="error-code">500</h1>
+        <h1 class="error-code" th:text="${status}">500</h1>
         <div class="col-lg-6 text-center text-lg-start">
-            <div class="error-title mb-3">Oups ! Une erreur interne est survenue.</div>
-            <p class="error-text fs-5 mb-4">
-                Une erreur interne est survenue, le souci sera vite réglé !
+            <div class="error-title mb-3" th:text="${titre}">Oups ! Une erreur est survenue.</div>
+            <p class="error-text fs-5 mb-4" th:text="${message}">
+                Message d'erreur
             </p>
+
+            <p class="text-muted" th:if="${idCorrelation != null}">
+                Code de référence : <strong th:text="${idCorrelation}">XXXXXXXX</strong>
+            </p>
+
+            <a th:href="@{/}" class="btn btn-primary">Retour à l'accueil</a>
         </div>
-
-
     </div>
 </div>
 
