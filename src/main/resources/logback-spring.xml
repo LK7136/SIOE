@@ -84,4 +84,23 @@
     </root>
   </springProfile>
 
+  <appender name="FICHIER_SECURITE"
+            class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>logs/securite.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <!-- Un fichier par jour -->
+      <fileNamePattern>logs/securite.%d{yyyy-MM-dd}.log</fileNamePattern>
+      <maxHistory>30</maxHistory>
+      <totalSizeCap>500MB</totalSizeCap>
+    </rollingPolicy>
+    <encoder>
+      <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%logger] %replace(%msg){'[\r\n]','_'}%n</pattern>
+    </encoder>
+  </appender>
+
+  <logger name="SECURITE" level="INFO" additivity="false">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="FICHIER_SECURITE"/>
+  </logger>
+
 </configuration>
